@@ -1,7 +1,7 @@
 export default class Api {
 
-    // url = process.env.REACT_APP_URL
-url = "http://localhost:3000"
+    url = process.env.REACT_APP_URL
+    // url = "http://localhost:3000"
 
     constructor() { }
 
@@ -31,7 +31,7 @@ url = "http://localhost:3000"
     }
 
     async getShotsData() {
-        let result =  await this.get('/shots-data')
+        let result = await this.get('/shots-data')
         return result.value
     }
 
