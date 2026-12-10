@@ -1,6 +1,7 @@
 export default class Api {
 
-    url = process.env.REACT_APP_URL
+    // url = process.env.REACT_APP_URL
+url = "http://localhost:3000"
 
     constructor() { }
 

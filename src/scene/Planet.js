@@ -1,40 +1,99 @@
-import { useLoader, useFrame } from '@react-three/fiber';
+
+import { useThree, useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
-import React, { useRef, useState, useEffect } from 'react';
+import { useRef, useState, useEffect } from 'react';
 import Orbit from './Orbit';
+import { GlobeEmbedded } from './Globe';
 import Dinamics from '../infrastructure/dinamics';
 import Api from '../infrastructure/api';
+import SaturnRings from './SaturnRigns';
 
 const dinamics = new Dinamics();
 const api = new Api();
 
 const Planet = ({ scale, planet, render, onClick }) => {
     const meshRef = useRef();
-    const [texture, setTexture] = useState(null)
-    const light = planet.name === 'sun' ? 1 : 0;
-    const radius = dinamics.distance({ x: 0, y: 0, z: 0 }, planet.position);
-    const position = [planet.position.x, planet.position.y, planet.position.z];
-    const [mapLoaded, setMapLoaded] = useState(false) 
+    const [texture, setTexture] = useState(null);
+    const [mapLoaded, setMapLoaded] = useState(false);
 
-    scale = (scale === 100 && planet.name === 'sun') ? 10 : scale;
+    // Estado para controlar la transición entre esfera y terreno.
+    const [showGlobe, setShowGlobe] = useState(false);
+
+    const { camera } = useThree();
+
+    const light = planet.name === 'sun' ? 1 : 0;
+
+    const orbitRadius = dinamics.distance(
+        { x: 0, y: 0, z: 0 },
+        planet.position
+    );
+
+    const position = [
+        planet.position.x,
+        planet.position.y,
+        planet.position.z
+    ];
+
+    const effectiveScale =
+        scale === 100 && planet.name === 'sun' ? 10 : scale;
+
+    const isEarth = planet.name === 'earth';
+
+    const earthPosition = new THREE.Vector3(...position);
+
+    const earthRadius = effectiveScale * planet.radius;
+
+    // Distancia real desde la cámara al centro de la Tierra.
+    const distanceToCamera = camera.position.distanceTo(earthPosition);
+
+    // Distancia expresada en radios terrestres.
+    const distanceInEarthRadii =
+        earthRadius > 0
+            ? distanceToCamera / earthRadius
+            : Infinity;
+
+    // Histéresis: entra a 8 radios y sale a 10.
+    useFrame(() => {
+        if (!isEarth || earthRadius <= 0) return;
+
+        if (!showGlobe && distanceInEarthRadii < 8) {
+            setShowGlobe(true);
+        } else if (showGlobe && distanceInEarthRadii > 10) {
+            setShowGlobe(false);
+        }
+    });
 
     useEffect(() => {
-        if(!mapLoaded){
-            const loadTexture = async () => {
-                try {
-                    const image = await api.getImage(planet.name + '.jpg')
-                    const textureLoader = new THREE.TextureLoader();
-                    textureLoader.load(image, (loadedTexture) => {
-                        setTexture(loadedTexture)
-                    });
-                } catch (error) {
-                    console.error('Error loading texture:', error);
-                }
+        if (mapLoaded) return;
+
+        let mounted = true;
+        let loadedTexture;
+
+        const loadTexture = async () => {
+            try {
+                const image = await api.getImage(planet.name + '.jpg');
+
+                if (!mounted) return;
+
+                loadedTexture = new THREE.TextureLoader().load(
+                    image,
+                    (loaded) => {
+                        if (mounted) setTexture(loaded);
+                    }
+                );
+            } catch (error) {
+                console.error('Error loading texture:', error);
             }
-            loadTexture();
-            setMapLoaded(true)
-        }
-    }, [planet]);
+        };
+
+        loadTexture();
+        setMapLoaded(true);
+
+        return () => {
+            mounted = false;
+            loadedTexture?.dispose();
+        };
+    }, [planet.name]);
 
     useFrame(() => {
         if (meshRef.current) {
@@ -44,33 +103,66 @@ const Planet = ({ scale, planet, render, onClick }) => {
 
     return (
         <>
-            {scale === 1 && (
-                <mesh onClick={() => onClick(planet)} position={position}>
-                    <sphereGeometry args={[0.1, 64, 64]} />
-                    <meshStandardMaterial
-                        color="blue"
-                        emissive="white"
-                        transparent
-                        opacity={0.1}
-                        emissiveIntensity={1}
-                    />
-                </mesh>
-            )}
-            {(render || scale === 100) && (
-                <mesh ref={meshRef} position={position}>
-                    <sphereGeometry args={[scale * planet.radius, 128, 128]} />
-                    {texture && (
-                        <meshStandardMaterial
-                            map={texture}
-                            color="white"
-                            emissive="white"
-                            emissiveIntensity={light}
-                            decay={1}
-                        />
+            {isEarth && showGlobe ? (
+                <GlobeEmbedded
+                    position={position}
+                    radius={earthRadius}
+                    rotation={planet.rotation}
+                    baseTexture={texture}
+                />
+            ) : (
+                <>
+                    {effectiveScale === 1 && (
+                        <mesh
+                            position={position}
+                            onClick={() => onClick?.(planet)}
+                        >
+                            <sphereGeometry args={[0.1, 64, 64]} />
+                            <meshStandardMaterial
+                                color="blue"
+                                emissive="white"
+                                transparent
+                                opacity={0.1}
+                                emissiveIntensity={1}
+                            />
+                        </mesh>
                     )}
-                </mesh>
+
+                    {(render || effectiveScale === 100) && (
+                        <group
+                            position={position}
+                            ref={meshRef}
+                        >
+                            {/* Planeta */}
+                            <mesh>
+                                <sphereGeometry
+                                    args={[
+                                        earthRadius,
+                                        128,
+                                        128
+                                    ]}
+                                />
+
+                                {texture && (
+                                    <meshStandardMaterial
+                                        map={texture}
+                                        color="white"
+                                        emissive="white"
+                                        emissiveIntensity={light}
+                                    />
+                                )}
+                            </mesh>
+
+                            {/* Anillos de Saturno */}
+                            {planet.name === 'saturn' && (
+                                <SaturnRings radius={earthRadius} />
+                            )}
+                        </group>
+                    )}
+                </>
             )}
-            <Orbit radius={radius} />
+
+            <Orbit radius={orbitRadius} />
         </>
     );
 };

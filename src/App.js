@@ -2,10 +2,13 @@ import React from 'react';
 import { Canvas } from '@react-three/fiber';
 import Menu from './menu/Menu';
 import Scene from './scene/Scene';
+import Globe from './scene/Globe';
 
 export default function App() {
     return (
+
         <div className="App" style={styles.app}>
+            {/* <Globe/> */}
             <Menu />
             <Canvas
                 style={styles.canvas}
