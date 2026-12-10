@@ -64,8 +64,6 @@ const Planet = ({ scale, planet, render, onClick }) => {
     });
 
     useEffect(() => {
-        if (mapLoaded) return;
-
         let mounted = true;
         let loadedTexture;
 
@@ -78,7 +76,13 @@ const Planet = ({ scale, planet, render, onClick }) => {
                 loadedTexture = new THREE.TextureLoader().load(
                     image,
                     (loaded) => {
-                        if (mounted) setTexture(loaded);
+                        if (mounted) {
+                            setTexture(loaded);
+                        }
+                    },
+                    undefined,
+                    (error) => {
+                        console.error('Error loading planet texture:', error);
                     }
                 );
             } catch (error) {
@@ -86,8 +90,8 @@ const Planet = ({ scale, planet, render, onClick }) => {
             }
         };
 
+        setTexture(null);
         loadTexture();
-        setMapLoaded(true);
 
         return () => {
             mounted = false;

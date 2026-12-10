@@ -1,12 +1,10 @@
 import { memo, useEffect, useMemo, useRef, useState } from "react";
-import { Canvas, useFrame } from "@react-three/fiber";
+import { useFrame } from "@react-three/fiber";
 import { OrbitControls } from "@react-three/drei";
 import * as THREE from "three";
 import useTerrainTiles from "../hooks/useTerrainTiles";
 import { Clouds } from "./Clouds";
-import { useLoader } from '@react-three/fiber';
 
-const SEA = "#0878c9";
 const LOD_SWITCH = 4;
 const LOD = {
   1: { size: 10, maxX: 36, maxY: 12 },
@@ -280,36 +278,36 @@ export default function Globe() {
   const [percentage, setPercentage] = useState(0);
 
   return (
-    <GlobeScene setPercentage={setPercentage} />
+    <GlobeScene setPercentage={setPercentage} percentage={percentage} />
   );
 }
 
 export function GlobeEmbedded({
-    position,
-    radius,
-    rotation = 0,
-    baseTexture
+  position,
+  radius,
+  rotation = 0,
+  baseTexture
 }) {
-    const groupRef = useRef();
+  const groupRef = useRef();
 
-    useFrame(() => {
-        if (groupRef.current) {
-            groupRef.current.rotation.y += rotation;
-        }
-    });
+  useFrame(() => {
+    if (groupRef.current) {
+      groupRef.current.rotation.y += rotation;
+    }
+  });
 
-    return (
-        <group
-            ref={groupRef}
-            position={position}
-            scale={radius}
-        >
-            <GlobeScene
-                globeGroupRef={groupRef}
-                embedded
-                baseTexture={baseTexture}
-            />
-        </group>
-    );
+  return (
+    <group
+      ref={groupRef}
+      position={position}
+      scale={radius}
+    >
+      <GlobeScene
+        globeGroupRef={groupRef}
+        embedded
+        baseTexture={baseTexture}
+      />
+    </group>
+  );
 }
 
