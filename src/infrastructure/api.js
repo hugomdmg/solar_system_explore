@@ -3,8 +3,6 @@ export default class Api {
     url = process.env.REACT_APP_URL
     // url = "http://localhost:3000"
 
-    constructor() { }
-
     async get(url) {
         const response = await fetch(this.url + url)
         return response.json()
