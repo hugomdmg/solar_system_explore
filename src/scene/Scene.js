@@ -1,6 +1,6 @@
 
 import { useEffect, useRef, useState, useCallback } from 'react';
-import { useFrame, useThree, useLoader } from '@react-three/fiber';
+import { useFrame, useThree } from '@react-three/fiber';
 import { OrbitControls, Environment, Line } from '@react-three/drei';
 import * as THREE from 'three';
 
@@ -61,7 +61,6 @@ function createPlanets() {
 
 export default function Scene() {
     const { camera } = useThree();
-    const texture = useLoader(THREE.TextureLoader, '/maps/ship.jpg');
 
     const [bodies, setBodies] = useState(createPlanets);
     const [ships, setShips] = useState([]);
@@ -177,11 +176,6 @@ useEffect(() => {
 
     return (
         <>
-            <mesh position={[1, 0.1, 1]}>
-                <sphereGeometry args={[0.01, 32, 32]} />
-                <meshStandardMaterial map={texture} />
-            </mesh>
-
             {shots.map((shot, i) => (
                 <mesh key={i} position={[
                     shot.position.x,
