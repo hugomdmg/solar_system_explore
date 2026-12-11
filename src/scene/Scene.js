@@ -10,7 +10,7 @@ import Gravity from '../services/gravityService';
 import Ship from "../infrastructure/ship"
 
 const G = 6.674e-11;
-const TIME = 86400;
+const TIME = 1;
 const STEP = 300;
 
 function createPlanets() {
@@ -77,12 +77,13 @@ export default function Scene() {
                 case ' ':
                     setPaused(p => !p);
                     break;
-                case 'x':
-                    setSpeed(s => Math.min(s * 2, 64));
-                    break;
-                case 'z':
-                    setSpeed(s => Math.max(s / 2, 0.125));
-                    break;
+case 'x':
+    setSpeed(s => s * 50);
+    break;
+
+case 'z':
+    setSpeed(s => Math.max(1, s / 50));
+    break;
                 case 't':
                     setExplore(e => !e);
                     break;
@@ -130,7 +131,10 @@ export default function Scene() {
             <ShipController
                 ship={ship}
                 ships={ships}
+                bodies={bodies}
                 explore={explore}
+                paused={paused}
+                timeScale={TIME * speed * direction}
             />
 
             {bodies.map(p => (
