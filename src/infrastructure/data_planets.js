@@ -155,7 +155,68 @@ const planets = [
             vz: 0
         },
         rotation: 0.0005
+    },
+
+    // Luna de la Tierra
+    {
+        name: 'moon',
+        parent: 'earth',
+        radius: 1.7374e6,
+        mass: 7.342e22,
+        position: {
+            x: 1.496e11,
+            y: 0,
+            z: 3.844e8
+        },
+        velocity: { vx: 0, vy: 0, vz: 0 },
+        rotation: 0.0001
+    },
+
+    // Ío, luna de Júpiter
+    {
+        name: 'io',
+        parent: 'jupiter',
+        radius: 1.8216e6,
+        mass: 8.9319e22,
+        position: {
+            x: 7.78e11,
+            y: 0,
+            z: 4.217e8
+        },
+        velocity: { vx: 0, vy: 0, vz: 0 },
+        rotation: 0.0001
+    },
+
+    // Europa, luna de Júpiter
+    {
+        name: 'europe',
+        parent: 'jupiter',
+        radius: 1.5608e6,
+        mass: 4.8e22,
+        position: {
+            x: 7.78e11,
+            y: 0,
+            z: 6.711e8
+        },
+        velocity: { vx: 0, vy: 0, vz: 0 },
+        rotation: 0.0001
+    },
+
+    // Titán, luna de Saturno
+    {
+        name: 'titan',
+        parent: 'saturn',
+        radius: 2.5747e6,
+        mass: 1.3452e23,
+        position: {
+            x: 1.43e12,
+            y: 0,
+            z: 1.22187e9
+        },
+        velocity: { vx: 0, vy: 0, vz: 0 },
+        rotation: 0.0001
     }
+
 ]
 
 export default planets;

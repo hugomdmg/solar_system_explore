@@ -15,6 +15,7 @@ const TIME = 1;
 const MAX_STEP = 300;
 const MAX_SUBSTEPS = 100;
 
+
 function createPlanets() {
     const bodies = planetsData.map(p => ({
         ...p,
@@ -34,8 +35,9 @@ function createPlanets() {
 
     const sun = bodies.find(p => p.name === 'sun');
 
+    // Primera pasada: velocidad orbital alrededor del Sol.
     bodies.forEach(p => {
-        if (!sun || p === sun) return;
+        if (!sun || p === sun || p.parent) return;
 
         const dx = p.position.x - sun.position.x;
         const dz = p.position.z - sun.position.z;
@@ -52,8 +54,31 @@ function createPlanets() {
         };
     });
 
+    // Segunda pasada: velocidad orbital alrededor del planeta padre.
+    bodies.forEach(p => {
+        if (!p.parent) return;
+
+        const parent = bodies.find(b => b.name === p.parent);
+        if (!parent) return;
+
+        const dx = p.position.x - parent.position.x;
+        const dz = p.position.z - parent.position.z;
+        const r = Math.hypot(dx, dz);
+
+        if (!r) return;
+
+        const v = Math.sqrt(G * parent.mass / r);
+
+        p.velocity = {
+            vx: parent.velocity.vx - dz / r * v,
+            vy: parent.velocity.vy,
+            vz: parent.velocity.vz + dx / r * v
+        };
+    });
+
     return bodies;
 }
+
 
 
 function createInitialSystem() {
