@@ -180,15 +180,15 @@ export default class Ship extends Dinamics {
         return this;
     }
 
-    updateView() {
-        const distance = 0.0000001;
+updateView() {
+    const distance = 0.000000001;
 
-        this.view = {
-            x: this.position.x - this.direction.x * distance,
-            y: this.position.y - this.direction.y * distance,
-            z: this.position.z - this.direction.z * distance
-        };
-    }
+    this.view = {
+        x: this.position.x - this.direction.x * distance,
+        y: this.position.y - this.direction.y * distance,
+        z: this.position.z - this.direction.z * distance
+    };
+}
 
     getPoints() {
         return this.shape.map(point => [
@@ -238,7 +238,7 @@ export default class Ship extends Dinamics {
     }
 
     setShipHorientation() {
-        const scale = 0.00001;
+        const scale = 0.0000001;
 
         this.shape = this.originalShape.map(point => ({
             x: point.x * scale,

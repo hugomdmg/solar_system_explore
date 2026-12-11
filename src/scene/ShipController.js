@@ -130,6 +130,18 @@ export default function ShipController({ ship, ships = [], bodies = [], explore,
                 cooldown.current = 0.25;
             }
 
+            camera.near = 0.000000001;
+camera.far = 100;
+camera.updateProjectionMatrix();
+
+camera.position.set(ship.view.x, ship.view.y, ship.view.z);
+camera.up.set(ship.R.uy.x, ship.R.uy.y, ship.R.uy.z);
+camera.lookAt(
+    ship.position.x,
+    ship.position.y,
+    ship.position.z
+);
+
             camera.position.set(ship.view.x, ship.view.y, ship.view.z);
             camera.up.set(ship.R.uy.x, ship.R.uy.y, ship.R.uy.z);
             camera.lookAt(ship.position.x, ship.position.y, ship.position.z);
