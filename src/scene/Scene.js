@@ -1,22 +1,17 @@
-
-import { useEffect, useRef, useState, useCallback } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
-import { OrbitControls, Environment, Line } from '@react-three/drei';
+import { OrbitControls, Environment } from '@react-three/drei';
 import * as THREE from 'three';
 
 import planetsData from '../infrastructure/data_planets';
 import Planet from './Planet';
+import ShipController from './ShipController';
 import Gravity from '../services/gravityService';
-import Ship from '../infrastructure/ship';
-import Shot from '../infrastructure/shot';
-import Api from '../services/apiService';
+import Ship from "../infrastructure/ship"
 
 const G = 6.674e-11;
 const TIME = 86400;
 const STEP = 300;
-
-const api = new Api();
-
 
 function createPlanets() {
     const bodies = planetsData.map(p => ({
@@ -58,67 +53,48 @@ function createPlanets() {
     return bodies;
 }
 
-
 export default function Scene() {
     const { camera } = useThree();
 
     const [bodies, setBodies] = useState(createPlanets);
-    const [ships, setShips] = useState([]);
-    const [shots, setShots] = useState([]);
-
     const [paused, setPaused] = useState(false);
     const [direction, setDirection] = useState(1);
     const [speed, setSpeed] = useState(1);
     const [selected, setSelected] = useState('sun');
     const [explore, setExplore] = useState(false);
 
-    const [ship] = useState(() => new Ship());
-
     const bodiesRef = useRef(bodies);
     const accumulator = useRef(0);
     const controls = useRef();
     const gravity = useRef(new Gravity(G));
 
-    const updateShips = useCallback(async () => {
-        setShots(await api.getShotsData());
+    const [ship] = useState(() => new Ship());
+    const [ships, setShips] = useState([]);
 
-        const data = await api.getShips(ship.getData());
-        setShips(data.map(item => new Ship(item)));
-    }, [ship]);
+    useEffect(() => {
+        const handleKeyDown = e => {
+            switch (e.key.toLowerCase()) {
+                case ' ':
+                    setPaused(p => !p);
+                    break;
+                case 'x':
+                    setSpeed(s => Math.min(s * 2, 64));
+                    break;
+                case 'z':
+                    setSpeed(s => Math.max(s / 2, 0.125));
+                    break;
+                case 't':
+                    setExplore(e => !e);
+                    break;
+            }
+        };
 
-useEffect(() => {
-    const handleKeyDown = e => {
-        switch (e.key.toLowerCase()) {
-            case ' ':
-                setPaused(p => !p);
-                break;
-            case 'r':
-                setDirection(d => -d);
-                break;
-            case 'x':
-                setSpeed(s => Math.min(s * 2, 64));
-                break;
-            case 'z':
-                setSpeed(s => Math.max(s / 2, 0.125));
-                break;
-            case 't':
-                setExplore(v => !v);
-                break;
-            case 'p':
-                api.sendShots(new Shot(ship));
-                break;
-            default:
-                ship.actionShip(e);
-        }
-    };
+        window.addEventListener('keydown', handleKeyDown);
 
-    window.addEventListener('keydown', handleKeyDown);
-
-    return () => window.removeEventListener('keydown', handleKeyDown);
-}, [ship]);
+        return () => window.removeEventListener('keydown', handleKeyDown);
+    }, []);
 
     useFrame((_, delta) => {
-        // Física
         if (!paused) {
             accumulator.current += delta * TIME * speed * direction;
 
@@ -136,22 +112,7 @@ useEffect(() => {
             }
         }
 
-        // Nave y cámara
-        if (explore) {
-            ship.moveShip();
-
-            camera.position.set(
-                ship.view.x,
-                ship.view.y + 0.01,
-                ship.view.z
-            );
-
-            camera.lookAt(
-                ship.position.x,
-                ship.position.y,
-                ship.position.z
-            );
-        } else {
+        if (!explore) {
             const target = bodiesRef.current.find(p => p.name === selected);
 
             if (target && controls.current) {
@@ -164,36 +125,13 @@ useEffect(() => {
         }
     });
 
-    // Actualización de datos externos a intervalos controlados
-    const lastApiUpdate = useRef(0);
-
-    useFrame(({ clock }) => {
-        if (clock.elapsedTime - lastApiUpdate.current > 1) {
-            lastApiUpdate.current = clock.elapsedTime;
-            updateShips();
-        }
-    });
-
     return (
         <>
-            {shots.map((shot, i) => (
-                <mesh key={i} position={[
-                    shot.position.x,
-                    shot.position.y,
-                    shot.position.z
-                ]}>
-                    <sphereGeometry args={[0.0004, 16, 16]} />
-                    <meshStandardMaterial color="red" emissive="red" />
-                </mesh>
-            ))}
-
-            {ships.map((s, i) => (
-                s.userId !== ship.userId && (
-                    <Line key={i} points={s.getPoints()} color="skyblue" lineWidth={2} />
-                )
-            ))}
-
-            <Line points={ship.getPoints()} color="skyblue" lineWidth={2} />
+            <ShipController
+                ship={ship}
+                ships={ships}
+                explore={explore}
+            />
 
             {bodies.map(p => (
                 <Planet
@@ -220,8 +158,8 @@ useEffect(() => {
             <OrbitControls
                 ref={controls}
                 enabled={!explore}
-                maxDistance={explore ? 500 : 50}
-                minDistance={explore ? 1 : 0.00001}
+                maxDistance={50}
+                minDistance={0.00001}
             />
         </>
     );

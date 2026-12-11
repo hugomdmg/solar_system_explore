@@ -1,7 +1,8 @@
-import Dinamics from "../services/dinamicsService"
-export default class Ship extends Dinamics {
 
-    userId = Math.random()
+import Dinamics from '../services/dinamicsService';
+
+export default class Ship extends Dinamics {
+    userId = Math.random();
 
     R = {
         ux: { x: 1, y: 0, z: 0 },
@@ -9,12 +10,12 @@ export default class Ship extends Dinamics {
         uz: { x: 0, y: 0, z: 1 }
     };
 
-    shape = [
+    originalShape = [
         { z: 0.002, x: 0.003, y: -0.002 },
         { z: -0.002, x: 0.003, y: -0.002 },
         { z: -0.003, x: 0.003, y: -0.001 },
-        { z: -0.002, x: 0.003, y: -0.000 },
-        { z: 0.002, x: 0.003, y: -0.000 },
+        { z: -0.002, x: 0.003, y: 0 },
+        { z: 0.002, x: 0.003, y: 0 },
         { z: 0.003, x: 0.003, y: -0.001 },
         { z: 0.002, x: 0.003, y: -0.002 },
         { z: 0.001, x: 0.012, y: -0.002 },
@@ -26,10 +27,12 @@ export default class Ship extends Dinamics {
         { z: 0.005, x: 0, y: -0.002 },
         { z: 0.002, x: 0.003, y: -0.002 },
         { z: 0.001, x: 0.012, y: -0.002 },
-        { z: 0.002, x: 0.003, y: 0.00 },
-        { z: -0.002, x: 0.003, y: 0.00 },
-        { z: -0.001, x: 0.012, y: -0.002 },
+        { z: 0.002, x: 0.003, y: 0 },
+        { z: -0.002, x: 0.003, y: 0 },
+        { z: -0.001, x: 0.012, y: -0.002 }
     ];
+
+    shape = [];
 
     position = { x: 0.1, y: 0, z: 0 };
     velocity = { vx: 0, vy: 0, vz: 0 };
@@ -37,106 +40,154 @@ export default class Ship extends Dinamics {
     view = { x: 0, y: 0, z: 0 };
 
     constructor(data) {
-        super()
-        if(data){
-            this.position = data.position
-            this.R = data.R
-            this.userId = data.userId
+        super();
+
+        if (data) {
+            this.position = { ...data.position };
+            this.velocity = {
+                vx: data.velocity?.vx ?? 0,
+                vy: data.velocity?.vy ?? 0,
+                vz: data.velocity?.vz ?? 0
+            };
+
+            this.R = data.R || this.R;
+            this.direction = data.direction || this.direction;
+            this.userId = data.userId ?? this.userId;
         }
+
+        this.setShipHorientation();
+        this.updateView();
     }
 
-    getData(){
+    getData() {
         return {
             userId: this.userId,
             position: this.position,
             velocity: this.velocity,
+            direction: this.direction,
             R: this.R
-        }
+        };
     }
 
-    updateShip(R, position){
-        this.R = R
-        this.position = position
-    }
+    updateShip(R, position, velocity, direction) {
+        this.R = R;
+        this.position = { ...position };
 
-    actionShip(event) {
-        switch (event.key) {
-            case 'a': this.rotateYAxis(1); break;
-            case 'd': this.rotateYAxis(-1); break;
-            case 'w': this.rotateZAxis(1); break;
-            case 's': this.rotateZAxis(-1); break;
-            case 'q': this.rotateXAxis(-1); break;
-            case 'e': this.rotateXAxis(1); break;
-            case 'r': this.accelerate(1); break;
-            case 'f': this.break(); break;
-            default: break;
-        }
+        if (velocity) this.velocity = { ...velocity };
+        if (direction) this.direction = { ...direction };
+
+        this.setShipHorientation();
+        this.updateView();
+
         return this;
     }
 
     rotateXAxis(angle) {
-        const rotationAngle = angle * 0.06;
-        this.R.uy = this.rotate(rotationAngle, this.R.ux, [this.R.uy])[0];
-        this.R.uz = this.rotate(rotationAngle, this.R.ux, [this.R.uz])[0];
-        this.direction = this.rotate(rotationAngle, this.R.ux, [this.direction])[0];
-        this.shape = this.rotate(rotationAngle, this.R.ux, this.shape);
-    }
+        const rotation = angle * 0.06;
 
-    rotateYAxis(angle) {
-        const rotationAngle = angle * 0.03;
-        this.R.ux = this.rotate(rotationAngle, this.R.uy, [this.R.ux])[0];
-        this.R.uz = this.rotate(rotationAngle, this.R.uy, [this.R.uz])[0];
-        this.direction = this.rotate(rotationAngle, this.R.uy, [this.direction])[0];
-        this.shape = this.rotate(rotationAngle, this.R.uy, this.shape);
-    }
+        this.R.uy = this.rotate(rotation, this.R.ux, [this.R.uy])[0];
+        this.R.uz = this.rotate(rotation, this.R.ux, [this.R.uz])[0];
+        this.direction = this.rotate(rotation, this.R.ux, [this.direction])[0];
 
-    rotateZAxis(angle) {
-        const rotationAngle = angle * 0.03;
-        this.R.ux = this.rotate(rotationAngle, this.R.uz, [this.R.ux])[0];
-        this.R.uy = this.rotate(rotationAngle, this.R.uz, [this.R.uy])[0];
-        this.direction = this.rotate(rotationAngle, this.R.uz, [this.direction])[0];
-        this.shape = this.rotate(rotationAngle, this.R.uz, this.shape);
-    }
-
-    moveShip() {
-        this.position.x += this.velocity.vx;
-        this.position.y += this.velocity.vy;
-        this.position.z += this.velocity.vz;
-        this.view.x = this.position.x - this.direction.x * 0.1;
-        this.view.y = this.position.y - this.direction.y * 0.1;
-        this.view.z = this.position.z - this.direction.z * 0.1;
+        this.setShipHorientation();
+        this.updateView();
 
         return this;
     }
 
+    rotateYAxis(angle) {
+        const rotation = angle * 0.03;
+
+        this.R.ux = this.rotate(rotation, this.R.uy, [this.R.ux])[0];
+        this.R.uz = this.rotate(rotation, this.R.uy, [this.R.uz])[0];
+        this.direction = this.rotate(rotation, this.R.uy, [this.direction])[0];
+
+        this.setShipHorientation();
+        this.updateView();
+
+        return this;
+    }
+
+    rotateZAxis(angle) {
+        const rotation = angle * 0.03;
+
+        this.R.ux = this.rotate(rotation, this.R.uz, [this.R.ux])[0];
+        this.R.uy = this.rotate(rotation, this.R.uz, [this.R.uy])[0];
+        this.direction = this.rotate(rotation, this.R.uz, [this.direction])[0];
+
+        this.setShipHorientation();
+        this.updateView();
+
+        return this;
+    }
+
+    moveShip(delta = 1) {
+        this.position.x += this.velocity.vx * delta;
+        this.position.y += this.velocity.vy * delta;
+        this.position.z += this.velocity.vz * delta;
+
+        this.updateView();
+        return this;
+    }
+
+    updateView() {
+        this.view = {
+            x: this.position.x - this.direction.x * 0.1,
+            y: this.position.y - this.direction.y * 0.1,
+            z: this.position.z - this.direction.z * 0.1
+        };
+    }
+
     getPoints() {
-        let points = []
-        this.shape.forEach(point => {
-            points.push([point.x + this.position.x, point.y + this.position.y, point.z + this.position.z])
-        })
-        return points
+        return this.shape.map(point => [
+            point.x + this.position.x,
+            point.y + this.position.y,
+            point.z + this.position.z
+        ]);
     }
 
-    accelerate(amount) {
-        const norm = this.distance(this.direction, { x: 0, y: 0, z: 0 })
-        if (norm > 0) {
-            this.velocity.vx += amount * (this.direction.x / norm) * 0.001;
-            this.velocity.vy += amount * (this.direction.y / norm) * 0.001;
-            this.velocity.vz += amount * (this.direction.z / norm) * 0.001;
+    accelerate(delta = 1) {
+        const norm = Math.hypot(
+            this.direction.x,
+            this.direction.y,
+            this.direction.z
+        );
+
+        if (!norm) return this;
+
+        const acceleration = 0.001 * delta / norm;
+
+        this.velocity.vx += this.direction.x * acceleration;
+        this.velocity.vy += this.direction.y * acceleration;
+        this.velocity.vz += this.direction.z * acceleration;
+
+        return this;
+    }
+
+    break(delta = 1) {
+        const factor = Math.pow(0.4, delta);
+        const minSpeed = 0.0001;
+
+        this.velocity.vx *= factor;
+        this.velocity.vy *= factor;
+        this.velocity.vz *= factor;
+
+        if (Math.hypot(
+            this.velocity.vx,
+            this.velocity.vy,
+            this.velocity.vz
+        ) < minSpeed) {
+            this.velocity = { vx: 0, vy: 0, vz: 0 };
         }
+
+        return this;
     }
 
-    break() {
-        const reductionFactor = 0.4;
-        const hold = 0.0001;
-        this.velocity.vx = Math.abs(this.velocity.vx) < hold ? 0 : this.velocity.vx * reductionFactor;
-        this.velocity.vy = Math.abs(this.velocity.vy) < hold ? 0 : this.velocity.vy * reductionFactor;
-        this.velocity.vz = Math.abs(this.velocity.vz) < hold ? 0 : this.velocity.vz * reductionFactor;
-    }
+    setShipHorientation() {
+        this.shape = this.originalShape.map(point =>
+            this.rotationMatrix(point, this.R)
+        );
 
-    setShipHorientation(){
-        this.shape = this.shape.map(point => {
-            return this.rotationMatrix(point, this.R)
-        })
+        return this;
     }
 }
