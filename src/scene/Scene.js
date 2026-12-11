@@ -81,30 +81,16 @@ export default function Scene() {
     const gravity = useRef(new Gravity(G));
 
     const updateShips = useCallback(async () => {
-        try {
-            const [shotData, shipData] = await Promise.all([
-                api.getShotsData(),
-                api.getShips(ship.getData())
-            ]);
+        setShots(await api.getShotsData());
 
-            setShots(shotData);
-
-            setShips(shipData.map(data => {
-                const newShip = new Ship(data);
-                newShip.setShipHorientation();
-                return newShip;
-            }));
-        } catch (error) {
-            console.error('Error actualizando naves:', error);
-        }
+        const data = await api.getShips(ship.getData());
+        setShips(data.map(item => new Ship(item)));
     }, [ship]);
 
-    const handleKeyDown = useCallback(e => {
-        if (e.repeat) return;
-
+useEffect(() => {
+    const handleKeyDown = e => {
         switch (e.key.toLowerCase()) {
             case ' ':
-                e.preventDefault();
                 setPaused(p => !p);
                 break;
             case 'r':
@@ -125,12 +111,12 @@ export default function Scene() {
             default:
                 ship.actionShip(e);
         }
-    }, [ship]);
+    };
 
-    useEffect(() => {
-        window.addEventListener('keydown', handleKeyDown);
-        return () => window.removeEventListener('keydown', handleKeyDown);
-    }, [handleKeyDown]);
+    window.addEventListener('keydown', handleKeyDown);
+
+    return () => window.removeEventListener('keydown', handleKeyDown);
+}, [ship]);
 
     useFrame((_, delta) => {
         // Física
