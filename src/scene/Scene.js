@@ -1,3 +1,4 @@
+
 import { useEffect, useRef, useState } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import { OrbitControls, Environment } from '@react-three/drei';
@@ -7,11 +8,12 @@ import planetsData from '../infrastructure/data_planets';
 import Planet from './Planet';
 import ShipController from './ShipController';
 import Gravity from '../services/gravityService';
-import Ship from "../infrastructure/ship"
+import Ship from '../infrastructure/ship';
 
 const G = 6.674e-11;
 const TIME = 1;
-const STEP = 300;
+const MAX_STEP = 300;
+const MAX_SUBSTEPS = 100;
 
 function createPlanets() {
     const bodies = planetsData.map(p => ({
@@ -46,11 +48,57 @@ function createPlanets() {
         p.velocity = {
             vx: -dz / r * v,
             vy: 0,
-            vz: -dx / r * v
+            vz: dx / r * v
         };
     });
 
     return bodies;
+}
+
+function PlanetRenderer({ planet, camera, explore, ship, onClick }) {
+    const [render, setRender] = useState(planet.name === 'sun');
+    const [relief, setRelief] = useState(false);
+
+    const position = useRef(new THREE.Vector3());
+
+    useFrame(() => {
+        position.current.set(
+            planet.position.x,
+            planet.position.y,
+            planet.position.z
+        );
+
+        // Visibilidad según la distancia de la cámara
+        const cameraDistance = camera.position.distanceTo(position.current);
+        const visible = cameraDistance < 0.6 || planet.name === 'sun';
+
+        setRender(previous => previous === visible ? previous : visible);
+
+        // Relieve según la distancia de la nave a la Tierra
+        if (planet.name === 'earth') {
+            const dx = ship.position.x - planet.position.x;
+            const dy = ship.position.y - planet.position.y;
+            const dz = ship.position.z - planet.position.z;
+
+            const distance = Math.sqrt(dx * dx + dy * dy + dz * dz);
+
+            const nearSurface = distance < planet.radius * 1.5;
+
+            setRelief(previous =>
+                previous === nearSurface ? previous : nearSurface
+            );
+        }
+    });
+
+    return (
+        <Planet
+            planet={planet}
+            render={render}
+            scale={explore ? 100 : 1}
+            relief={relief}
+            onClick={onClick}
+        />
+    );
 }
 
 export default function Scene() {
@@ -64,12 +112,11 @@ export default function Scene() {
     const [explore, setExplore] = useState(false);
 
     const bodiesRef = useRef(bodies);
-    const accumulator = useRef(0);
     const controls = useRef();
     const gravity = useRef(new Gravity(G));
 
     const [ship] = useState(() => new Ship());
-    const [ships, setShips] = useState([]);
+    const [ships] = useState([]);
 
     useEffect(() => {
         const handleKeyDown = e => {
@@ -77,13 +124,15 @@ export default function Scene() {
                 case ' ':
                     setPaused(p => !p);
                     break;
-case 'x':
-    setSpeed(s => s * 50);
-    break;
 
-case 'z':
-    setSpeed(s => Math.max(1, s / 50));
-    break;
+                case 'x':
+                    setSpeed(s => Math.min(s * 50, 1000000));
+                    break;
+
+                case 'z':
+                    setSpeed(s => Math.max(1, s / 50));
+                    break;
+
                 case 't':
                     setExplore(e => !e);
                     break;
@@ -92,29 +141,36 @@ case 'z':
 
         window.addEventListener('keydown', handleKeyDown);
 
-        return () => window.removeEventListener('keydown', handleKeyDown);
+        return () => {
+            window.removeEventListener('keydown', handleKeyDown);
+        };
     }, []);
 
     useFrame((_, delta) => {
         if (!paused) {
-            accumulator.current += delta * TIME * speed * direction;
+            const simDelta = delta * TIME * speed * direction;
+
+            const steps = Math.min(
+                Math.max(1, Math.ceil(Math.abs(simDelta) / MAX_STEP)),
+                MAX_SUBSTEPS
+            );
+
+            const dt = simDelta / steps;
 
             let next = bodiesRef.current;
 
-            while (Math.abs(accumulator.current) >= STEP) {
-                const dt = Math.sign(accumulator.current) * STEP;
+            for (let i = 0; i < steps; i++) {
                 next = gravity.current.gravitationalField(next, dt);
-                accumulator.current -= dt;
             }
 
-            if (next !== bodiesRef.current) {
-                bodiesRef.current = next;
-                setBodies(next);
-            }
+            bodiesRef.current = next;
+            setBodies(next);
         }
 
         if (!explore) {
-            const target = bodiesRef.current.find(p => p.name === selected);
+            const target = bodiesRef.current.find(
+                p => p.name === selected
+            );
 
             if (target && controls.current) {
                 controls.current.target.set(
@@ -138,26 +194,23 @@ case 'z':
             />
 
             {bodies.map(p => (
-                <Planet
+                <PlanetRenderer
                     key={p.name}
                     planet={p}
-                    render={
-                        camera.position.distanceTo(
-                            new THREE.Vector3(
-                                p.position.x,
-                                p.position.y,
-                                p.position.z
-                            )
-                        ) < 0.6 || p.name === 'sun'
-                    }
-                    scale={explore ? 100 : 1}
+                    camera={camera}
+                    explore={explore}
+                    ship={ship}
                     onClick={() => setSelected(p.name)}
                 />
             ))}
 
             <ambientLight intensity={0.04} />
             <pointLight position={[0, 0, 0]} intensity={10} />
-            <Environment files="/maps/stars.jpg" background />
+
+            <Environment
+                files="/maps/stars.jpg"
+                background
+            />
 
             <OrbitControls
                 ref={controls}
