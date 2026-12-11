@@ -1,9 +1,56 @@
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import { Line } from '@react-three/drei';
-
+import * as THREE from 'three';
 import Shot from './Shot';
+
+
+function ShipVisual({ ship, color = 'skyblue' }) {
+    const group = useRef();
+
+    // Los puntos son locales: no incluyen la posición ni la rotación.
+    const points = useMemo(
+        () => ship.shape.map(p => [p.x, p.y, p.z]),
+        [ship]
+    );
+
+    const matrix = useMemo(() => new THREE.Matrix4(), []);
+    const x = useMemo(() => new THREE.Vector3(), []);
+    const y = useMemo(() => new THREE.Vector3(), []);
+    const z = useMemo(() => new THREE.Vector3(), []);
+
+    useFrame(() => {
+        if (!group.current) return;
+
+        const { position, R } = ship;
+
+        // Traslación física de la nave.
+        group.current.position.set(
+            position.x,
+            position.y,
+            position.z
+        );
+
+        // Orientación de la nave.
+        x.set(R.ux.x, R.ux.y, R.ux.z);
+        y.set(R.uy.x, R.uy.y, R.uy.z);
+        z.set(R.uz.x, R.uz.y, R.uz.z);
+
+        matrix.makeBasis(x, y, z);
+        group.current.quaternion.setFromRotationMatrix(matrix);
+    });
+
+    return (
+        <group ref={group}>
+            <Line
+                points={points}
+                color={color}
+                lineWidth={2}
+            />
+        </group>
+    );
+}
 
 export default function ShipController({ ship, ships = [], bodies = [], explore,
     paused = false,
@@ -12,10 +59,15 @@ export default function ShipController({ ship, ships = [], bodies = [], explore,
 
     const { camera } = useThree();
 
+    useEffect(() => {
+        camera.near = 0.0000001;
+        camera.far = 100;
+        camera.updateProjectionMatrix();
+    }, [camera]);
+
     const keys = useRef(new Set());
     const cooldown = useRef(0);
 
-    const [points, setPoints] = useState(() => ship.getPoints());
     const [shots, setShots] = useState([]);
 
     useEffect(() => {
@@ -103,20 +155,17 @@ export default function ShipController({ ship, ships = [], bodies = [], explore,
             }
         }
 
-        setPoints(ship.getPoints());
     });
     return (
         <>
-            <Line points={points} color="skyblue" lineWidth={2} />
+            <ShipVisual ship={ship} />
 
             {ships
                 .filter(s => s.userId !== ship.userId)
                 .map(s => (
-                    <Line
+                    <ShipVisual
                         key={s.userId}
-                        points={s.getPoints()}
-                        color="skyblue"
-                        lineWidth={2}
+                        ship={s}
                     />
                 ))}
 
@@ -124,9 +173,11 @@ export default function ShipController({ ship, ships = [], bodies = [], explore,
                 <Shot
                     key={shot.id}
                     shot={shot}
-                    onRemove={id => setShots(current =>
-                        current.filter(s => s.id !== id)
-                    )}
+                    onRemove={id =>
+                        setShots(current =>
+                            current.filter(s => s.id !== id)
+                        )
+                    }
                 />
             ))}
         </>

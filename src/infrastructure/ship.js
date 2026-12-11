@@ -181,7 +181,7 @@ export default class Ship extends Dinamics {
     }
 
     updateView() {
-        const distance = 0.02;
+        const distance = 0.0000001;
 
         this.view = {
             x: this.position.x - this.direction.x * distance,
@@ -238,10 +238,22 @@ export default class Ship extends Dinamics {
     }
 
     setShipHorientation() {
-        this.shape = this.originalShape.map(point =>
-            this.rotationMatrix(point, this.R)
-        );
+        const scale = 0.00001;
+
+        this.shape = this.originalShape.map(point => ({
+            x: point.x * scale,
+            y: point.y * scale,
+            z: point.z * scale
+        }));
 
         return this;
+    }
+
+    getOrientation() {
+        return {
+            ux: { ...this.R.ux },
+            uy: { ...this.R.uy },
+            uz: { ...this.R.uz }
+        };
     }
 }

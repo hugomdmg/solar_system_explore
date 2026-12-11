@@ -81,7 +81,7 @@ function parentKey(x, y) {
   return `1_${Math.floor(x / 5)}_${Math.floor(y / 5)}`;
 }
 
-const TerrainTile = memo(function TerrainTile({ tile }) {
+const TerrainTile = memo(function TerrainTile({ tile, explore }) {
   const geometry = useMemo(() => {
     const { elevations, width, height, bounds, level = 1, nodata = -32768 } = tile;
     const positions = new Float32Array((width + 1) * (height + 1) * 3);
@@ -106,8 +106,8 @@ const TerrainTile = memo(function TerrainTile({ tile }) {
         const h = valid ? h0 : 0;
         const lon = bounds.min_lon + x / width * (bounds.max_lon - bounds.min_lon);
         const theta = THREE.MathUtils.degToRad(lon + 180);
-        const r = 1 + h / 6355 * 0.08 + level * 0.00015;
-        const o = i * 3;
+        const exaggeration = explore ? 0.015 : 0.08;
+        const r = 1 + h / 6355 * exaggeration + level * 0.00015; const o = i * 3;
         positions[o] = -r * Math.sin(phi) * Math.cos(theta);
         positions[o + 1] = r * Math.cos(phi);
         positions[o + 2] = r * Math.sin(phi) * Math.sin(theta);
@@ -139,7 +139,7 @@ const TerrainTile = memo(function TerrainTile({ tile }) {
       geo.computeBoundingSphere();
     }
     return geo;
-  }, [tile]);
+  }, [tile, explore]);
 
   useEffect(() => () => geometry.dispose(), [geometry]);
   if (!geometry.getIndex()?.count) return null;
@@ -156,7 +156,8 @@ function GlobeScene({
   setPercentage,
   globeGroupRef,
   embedded = false,
-  baseTexture
+  baseTexture,
+  explore = false
 }) {
   const [keys, setKeys] = useState([]);
   const previous = useRef(null);
@@ -250,9 +251,12 @@ function GlobeScene({
           roughness={1}
         />
       </mesh>
-
       {[...render].map(key => (
-        <TerrainTile key={key} tile={loadedTiles[key]} />
+        <TerrainTile
+          key={key}
+          tile={loadedTiles[key]}
+          explore={explore}
+        />
       ))}
 
 
@@ -284,7 +288,8 @@ export function GlobeEmbedded({
   position,
   radius,
   rotation = 0,
-  baseTexture
+  baseTexture,
+  explore = false
 }) {
   const groupRef = useRef();
 
@@ -304,6 +309,7 @@ export function GlobeEmbedded({
         globeGroupRef={groupRef}
         embedded
         baseTexture={baseTexture}
+        explore={explore}
       />
     </group>
   );

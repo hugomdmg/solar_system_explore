@@ -55,6 +55,44 @@ function createPlanets() {
     return bodies;
 }
 
+
+function createInitialSystem() {
+    const bodies = createPlanets();
+    const earth = bodies.find(p => p.name === 'earth');
+
+    if (!earth) {
+        throw new Error('No se encuentra la Tierra en planetsData');
+    }
+
+    // Altitud inicial: 400 km
+    const altitude = 10000000 / 1e11;
+
+    // Radio orbital desde el centro de la Tierra
+    const orbitRadius = earth.radius + altitude;
+
+    // Velocidad orbital circular alrededor de la Tierra
+    const orbitalSpeed = Math.sqrt(
+        G * earth.mass / orbitRadius
+    );
+
+    const ship = new Ship({
+        position: {
+            x: earth.position.x + orbitRadius,
+            y: earth.position.y,
+            z: earth.position.z
+        },
+        velocity: {
+            vx: earth.velocity.vx,
+            vy: earth.velocity.vy,
+            vz: earth.velocity.vz + orbitalSpeed
+        }
+    });
+
+    return { bodies, ship };
+}
+
+
+
 function PlanetRenderer({ planet, camera, explore, ship, onClick }) {
     const [render, setRender] = useState(planet.name === 'sun');
     const [relief, setRelief] = useState(false);
@@ -94,9 +132,10 @@ function PlanetRenderer({ planet, camera, explore, ship, onClick }) {
         <Planet
             planet={planet}
             render={render}
-            scale={explore ? 100 : 1}
+            scale={1}
             relief={relief}
             onClick={onClick}
+            explore={explore}
         />
     );
 }
@@ -104,19 +143,23 @@ function PlanetRenderer({ planet, camera, explore, ship, onClick }) {
 export default function Scene() {
     const { camera } = useThree();
 
-    const [bodies, setBodies] = useState(createPlanets);
     const [paused, setPaused] = useState(false);
     const [direction, setDirection] = useState(1);
     const [speed, setSpeed] = useState(1);
     const [selected, setSelected] = useState('sun');
     const [explore, setExplore] = useState(false);
 
-    const bodiesRef = useRef(bodies);
+    // Crear el sistema inicial
+    const [initialSystem] = useState(createInitialSystem);
+
+    const [bodies, setBodies] = useState(initialSystem.bodies);
+    const [ship] = useState(initialSystem.ship);
+    const [ships] = useState([]);
+
+    // Las referencias se inicializan después de crear los cuerpos
+    const bodiesRef = useRef(initialSystem.bodies);
     const controls = useRef();
     const gravity = useRef(new Gravity(G));
-
-    const [ship] = useState(() => new Ship());
-    const [ships] = useState([]);
 
     useEffect(() => {
         const handleKeyDown = e => {

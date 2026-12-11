@@ -11,7 +11,7 @@ import SaturnRings from './SaturnRigns';
 const dinamics = new Dinamics();
 const api = new Api();
 
-const Planet = ({ scale, planet, render, onClick }) => {
+const Planet = ({ scale, planet, render, onClick, explore = false }) => {
     const meshRef = useRef();
     const [texture, setTexture] = useState(null);
     const [mapLoaded, setMapLoaded] = useState(false);
@@ -113,6 +113,7 @@ const Planet = ({ scale, planet, render, onClick }) => {
                     radius={earthRadius}
                     rotation={planet.rotation}
                     baseTexture={texture}
+                    explore={explore}
                 />
 
             ) : (
