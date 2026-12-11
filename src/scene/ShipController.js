@@ -1,15 +1,61 @@
+
 import { useEffect, useRef, useState } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import { Line } from '@react-three/drei';
+
+import Shot from './Shot';
 
 export default function ShipController({ ship, ships = [], explore }) {
     const { camera } = useThree();
 
     const keys = useRef(new Set());
+    const cooldown = useRef(0);
+
     const [points, setPoints] = useState(() => ship.getPoints());
+    const [shots, setShots] = useState([]);
+
+    const removeShot = id => {
+        setShots(current => current.filter(s => s.id !== id));
+    };
+
+    const fire = () => {
+        const direction = ship.direction;
+        const length = Math.hypot(
+            direction.x,
+            direction.y,
+            direction.z
+        );
+
+        if (!length) return;
+
+        const velocity = {
+            x: direction.x / length * 0.3 + ship.velocity.vx,
+            y: direction.y / length * 0.3 + ship.velocity.vy,
+            z: direction.z / length * 0.3 + ship.velocity.vz
+        };
+
+        setShots(current => [
+            ...current,
+            {
+                id: `${Date.now()}-${Math.random()}`,
+                position: { ...ship.position },
+                velocity,
+                life: 5
+            }
+        ]);
+    };
 
     useEffect(() => {
-        const down = e => keys.current.add(e.key.toLowerCase());
+        const down = e => {
+            const key = e.key.toLowerCase();
+
+            if (key === 'p' && !keys.current.has('p')) {
+                // Se procesa el disparo en useFrame.
+            }
+
+            keys.current.add(key);
+        };
+
         const up = e => keys.current.delete(e.key.toLowerCase());
         const clear = () => keys.current.clear();
 
@@ -37,19 +83,21 @@ export default function ShipController({ ship, ships = [], explore }) {
         if (pressed.has('q')) ship.rotateXAxis(-frame);
         if (pressed.has('e')) ship.rotateXAxis(frame);
 
-        if (pressed.has('r')) {
-            ship.accelerate(delta);
-        }
+        if (pressed.has('r')) ship.accelerate(delta);
+        if (pressed.has('f')) ship.break(delta);
 
-        if (pressed.has('f')) {
-            ship.break(delta);
+        cooldown.current -= delta;
+
+        if (pressed.has('p') && cooldown.current <= 0) {
+            fire();
+            cooldown.current = 0.25;
         }
 
         ship.moveShip(delta);
 
         camera.position.set(
             ship.view.x,
-            ship.view.y + 0.01,
+            ship.view.y + 0.001,
             ship.view.z
         );
 
@@ -75,6 +123,14 @@ export default function ShipController({ ship, ships = [], explore }) {
                         lineWidth={2}
                     />
                 )
+            ))}
+
+            {shots.map(shot => (
+                <Shot
+                    key={shot.id}
+                    shot={shot}
+                    onRemove={removeShot}
+                />
             ))}
         </>
     );

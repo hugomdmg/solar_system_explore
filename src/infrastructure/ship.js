@@ -11,25 +11,25 @@ export default class Ship extends Dinamics {
     };
 
     originalShape = [
-        { z: 0.002, x: 0.003, y: -0.002 },
-        { z: -0.002, x: 0.003, y: -0.002 },
-        { z: -0.003, x: 0.003, y: -0.001 },
-        { z: -0.002, x: 0.003, y: 0 },
-        { z: 0.002, x: 0.003, y: 0 },
-        { z: 0.003, x: 0.003, y: -0.001 },
-        { z: 0.002, x: 0.003, y: -0.002 },
-        { z: 0.001, x: 0.012, y: -0.002 },
-        { z: -0.001, x: 0.012, y: -0.002 },
-        { z: -0.002, x: 0.003, y: -0.002 },
-        { z: -0.005, x: 0, y: -0.002 },
-        { z: -0.001, x: 0.012, y: -0.002 },
-        { z: 0.001, x: 0.012, y: -0.002 },
-        { z: 0.005, x: 0, y: -0.002 },
-        { z: 0.002, x: 0.003, y: -0.002 },
-        { z: 0.001, x: 0.012, y: -0.002 },
-        { z: 0.002, x: 0.003, y: 0 },
-        { z: -0.002, x: 0.003, y: 0 },
-        { z: -0.001, x: 0.012, y: -0.002 }
+        { z: 0.0002, x: 0.0003, y: -0.0002 },
+        { z: -0.0002, x: 0.0003, y: -0.0002 },
+        { z: -0.0003, x: 0.0003, y: -0.0001 },
+        { z: -0.0002, x: 0.0003, y: 0 },
+        { z: 0.0002, x: 0.0003, y: 0 },
+        { z: 0.0003, x: 0.0003, y: -0.0001 },
+        { z: 0.0002, x: 0.0003, y: -0.0002 },
+        { z: 0.0001, x: 0.0012, y: -0.0002 },
+        { z: -0.0001, x: 0.0012, y: -0.0002 },
+        { z: -0.0002, x: 0.0003, y: -0.0002 },
+        { z: -0.0005, x: 0, y: -0.0002 },
+        { z: -0.0001, x: 0.0012, y: -0.0002 },
+        { z: 0.0001, x: 0.0012, y: -0.0002 },
+        { z: 0.0005, x: 0, y: -0.0002 },
+        { z: 0.0002, x: 0.0003, y: -0.0002 },
+        { z: 0.0001, x: 0.0012, y: -0.0002 },
+        { z: 0.0002, x: 0.0003, y: 0 },
+        { z: -0.0002, x: 0.0003, y: 0 },
+        { z: -0.0001, x: 0.0012, y: -0.0002 }
     ];
 
     shape = [];
@@ -132,9 +132,9 @@ export default class Ship extends Dinamics {
 
     updateView() {
         this.view = {
-            x: this.position.x - this.direction.x * 0.1,
-            y: this.position.y - this.direction.y * 0.1,
-            z: this.position.z - this.direction.z * 0.1
+            x: this.position.x - this.direction.x * 0.02,
+            y: this.position.y - this.direction.y * 0.02,
+            z: this.position.z - this.direction.z * 0.02
         };
     }
 
@@ -155,7 +155,7 @@ export default class Ship extends Dinamics {
 
         if (!norm) return this;
 
-        const acceleration = 0.001 * delta / norm;
+        const acceleration = 0.01 * delta / norm;
 
         this.velocity.vx += this.direction.x * acceleration;
         this.velocity.vy += this.direction.y * acceleration;
