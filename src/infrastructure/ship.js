@@ -181,7 +181,7 @@ export default class Ship extends Dinamics {
     }
 
 updateView() {
-    const distance = 0.000000001;
+    const distance = 0.0000000015;
 
     this.view = {
         x: this.position.x - this.direction.x * distance,
