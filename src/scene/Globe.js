@@ -3,7 +3,6 @@ import { useFrame } from "@react-three/fiber";
 import { OrbitControls } from "@react-three/drei";
 import * as THREE from "three";
 import useTerrainTiles from "../hooks/useTerrainTiles";
-import { Clouds } from "./Clouds";
 
 const LOD_SWITCH = 4;
 const LOD = {
@@ -256,7 +255,6 @@ function GlobeScene({
         <TerrainTile key={key} tile={loadedTiles[key]} />
       ))}
 
-      <Clouds />
 
       {!embedded && (
         <OrbitControls

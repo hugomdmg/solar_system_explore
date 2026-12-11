@@ -4,8 +4,8 @@ import * as THREE from 'three';
 import { useRef, useState, useEffect } from 'react';
 import Orbit from './Orbit';
 import { GlobeEmbedded } from './Globe';
-import Dinamics from '../infrastructure/dinamics';
-import Api from '../infrastructure/api';
+import Dinamics from '../services/dinamicsService';
+import Api from '../services/apiService';
 import SaturnRings from './SaturnRigns';
 
 const dinamics = new Dinamics();
@@ -114,6 +114,7 @@ const Planet = ({ scale, planet, render, onClick }) => {
                     rotation={planet.rotation}
                     baseTexture={texture}
                 />
+
             ) : (
                 <>
                     {effectiveScale === 1 && (

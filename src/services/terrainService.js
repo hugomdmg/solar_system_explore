@@ -1,12 +1,12 @@
-const API_URL = "https://gis-portfolio-api.vercel.app";
 
-// const API_URL = "http://localhost:8000"
+const API_URL = process.env.REACT_APP_API_URL
 
 const cache = new Map();
 const pending = new Map();
 let metadata;
 
 export async function loadTerrainMetadata() {
+  console.log(API_URL)
   if (!metadata) {
     metadata = fetch(`${API_URL}/terrain/bin/metadata`)
       .then(r => {

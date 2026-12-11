@@ -1,4 +1,4 @@
-import Dinamics from "./dinamics"
+import Dinamics from "../services/dinamicsService"
 export default class Ship extends Dinamics {
 
     userId = Math.random()
