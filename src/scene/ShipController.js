@@ -97,8 +97,14 @@ export default function ShipController({ ship, ships = [], explore }) {
 
         camera.position.set(
             ship.view.x,
-            ship.view.y + 0.001,
+            ship.view.y,
             ship.view.z
+        );
+
+        camera.up.set(
+            ship.R.uy.x,
+            ship.R.uy.y,
+            ship.R.uy.z
         );
 
         camera.lookAt(

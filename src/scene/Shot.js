@@ -24,7 +24,7 @@ export default function Shot({ shot, onRemove }) {
             ref={mesh}
             position={[shot.position.x, shot.position.y, shot.position.z]}
         >
-            <sphereGeometry args={[0.0000001, 8, 8]} />
+            <sphereGeometry args={[0.0001, 8, 8]} />
             <meshBasicMaterial color="orange" />
         </mesh>
     );
