@@ -6,6 +6,7 @@ import { GlobeEmbedded } from './Globe';
 import Dinamics from '../services/dinamicsService';
 import Api from '../services/apiService';
 import SaturnRings from './SaturnRigns';
+import Atmosphere from './Atmosphere';
 
 const dinamics = new Dinamics();
 const api = new Api();
@@ -131,7 +132,14 @@ const Planet = ({
                         explore={explore}
                     />
 
-                    {/* Superficie invisible para seleccionar la Tierra */}
+                    {planet.atmosphere && (
+                        <Atmosphere
+                            position={position}
+                            radius={planetRadius}
+                            {...planet.atmosphere}
+                        />
+                    )}
+
                     <mesh
                         position={position}
                         onClick={handleClick}
@@ -139,6 +147,7 @@ const Planet = ({
                         <sphereGeometry
                             args={[planetRadius, 64, 64]}
                         />
+
                         <meshBasicMaterial
                             transparent
                             opacity={0}
@@ -172,6 +181,12 @@ const Planet = ({
                             position={position}
                             ref={meshRef}
                         >
+                            {planet.atmosphere && (
+                                <Atmosphere
+                                    radius={planetRadius}
+                                    {...planet.atmosphere}
+                                />
+                            )}
                             {/* Superficie visible seleccionable */}
                             <mesh onClick={handleClick}>
                                 <sphereGeometry

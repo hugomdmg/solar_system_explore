@@ -1,223 +1,180 @@
-const planets = [
-    {
-        name: 'sun',
-        radius: 6.963 * Math.pow(10, 8),
-        mass: 1.989 * Math.pow(10, 30),
-        position: {
-            x: 0,
-            y: 0,
-            z: 0,
-        },
-        velocity: {
-            vx: 0,
-            vy: 0,
-            vz: 0
-        },
-        rotation: 0
-    },
-    {
-        name: 'mercury',
-        radius: 2.439 * Math.pow(10, 6),
-        mass: 3.301 * Math.pow(10, 23),
-        position: {
-            x: 5.791 * Math.pow(10, 10),
-            y: 0,
-            z: 0,
-        },
-        velocity: {
-            vx: 0,
-            vy: 0,
-            vz: 0
-        },
-        rotation: 0.0001
-    },
-    {
-        name: 'venus',
-        radius: 6.052 * Math.pow(10, 6),
-        mass: 4.87 * Math.pow(10, 24),
-        position: {
-            x: 1.08 * Math.pow(10, 11),
-            y: 0,
-            z: 0
-        },
-        velocity: {
-            vx: 0,
-            vy: 0,
-            vz: 0
-        },
-        rotation: 0.0001
-    },
-    {
-        name: 'earth',
-        radius: 6.371 * Math.pow(10, 6),
-        mass: 5.972 * Math.pow(10, 24),
-        position: {
-            x: 1.496 * Math.pow(10, 11),
-            y: 0,
-            z: 0,
-        },
-        velocity: {
-            vx: 0,
-            vy: 0,
-            vz: 0
-        },
-        rotation: 0.0002
-    }, 
-    {
-        name: 'mars',
-        radius: 3.389 * Math.pow(10, 6),
-        mass: 6.42 * Math.pow(10, 23),
-        position: {
-            x: 2.28 * Math.pow(10, 11),
-            y: 0,
-            z: 0
-        },
-        velocity: {
-            vx: 0,
-            vy: 0,
-            vz: 0
-        },
-        rotation: 0.0005
-    }, {
-        name: 'jupiter',
-        radius: 6.9911 * Math.pow(10, 7),
-        mass: 1.9 * Math.pow(10, 27),
-        position: {
-            x: 7.78 * Math.pow(10, 11),
-            y: 0,
-            z: 0
-        },
-        velocity: {
-            vx: 0,
-            vy: 0,
-            vz: 0
-        },
-        rotation: 0.0005
-    }, {
-        name: 'saturn',
-        radius: 5.8232 * Math.pow(10, 7),
-        mass: 5.68 * Math.pow(10, 26),
-        position: {
-            x: 1.43 * Math.pow(10, 12),
-            y: 0,
-            z: 0
-        },
-        velocity: {
-            vx: 0,
-            vy: 0,
-            vz: 0
-        },
-        rotation: 0.0005
-    }, {
-        name: 'uranus',
-        radius: 2.5362 * Math.pow(10, 7),
-        mass: 8.68 * Math.pow(10, 25),
-        position: {
-            x: 2.87 * Math.pow(10, 12),
-            y: 0,
-            z: 0
-        },
-        velocity: {
-            vx: 0,
-            vy: 0,
-            vz: 0
-        },
-        rotation: 0.0005
-    },
-    {
-        name: 'neptune',
-        radius: 2.462 * Math.pow(10, 7),
-        mass: 1.024 * Math.pow(10, 26),
-        position: {
-            x: 4.5 * Math.pow(10, 12),
-            y: 0,
-            z: 0,
-        },
-        velocity: {
-            vx: 0,
-            vy: 0,
-            vz: 0
-        },
-        rotation: 0.0005
-    },
-    {
-        name: 'pluto',
-        radius: 1.188 * Math.pow(10, 6),
-        mass: 1.31 * Math.pow(10, 22),
-        position: {
-            x: 5.9 * Math.pow(10, 12),
-            y: 0,
-            z: 0,
-        },
-        velocity: {
-            vx: 0,
-            vy: 0,
-            vz: 0
-        },
-        rotation: 0.0005
-    },
-
-    // Luna de la Tierra
-    {
-        name: 'moon',
-        parent: 'earth',
-        radius: 1.7374e6,
-        mass: 7.342e22,
-        position: {
-            x: 1.496e11,
-            y: 0,
-            z: 3.844e8
-        },
-        velocity: { vx: 0, vy: 0, vz: 0 },
-        rotation: 0.0001
-    },
-
-    // Ío, luna de Júpiter
-    {
-        name: 'io',
-        parent: 'jupiter',
-        radius: 1.8216e6,
-        mass: 8.9319e22,
-        position: {
-            x: 7.78e11,
-            y: 0,
-            z: 4.217e8
-        },
-        velocity: { vx: 0, vy: 0, vz: 0 },
-        rotation: 0.0001
-    },
-
-    // Europa, luna de Júpiter
-    {
-        name: 'europe',
-        parent: 'jupiter',
-        radius: 1.5608e6,
-        mass: 4.8e22,
-        position: {
-            x: 7.78e11,
-            y: 0,
-            z: 6.711e8
-        },
-        velocity: { vx: 0, vy: 0, vz: 0 },
-        rotation: 0.0001
-    },
-
-    // Titán, luna de Saturno
-    {
-        name: 'titan',
-        parent: 'saturn',
-        radius: 2.5747e6,
-        mass: 1.3452e23,
-        position: {
-            x: 1.43e12,
-            y: 0,
-            z: 1.22187e9
-        },
-        velocity: { vx: 0, vy: 0, vz: 0 },
-        rotation: 0.0001
+export default [
+  {
+    name: 'sun',
+    radius: 696340000,
+    mass: 1.989e30,
+    position: { x: 0, y: 0, z: 0 },
+    velocity: { vx: 0, vy: 0, vz: 0 },
+    rotation: 0,
+    atmosphere: null
+  },
+  {
+    name: 'mercury',
+    radius: 2439700,
+    mass: 3.301e23,
+    position: { x: 57900000000, y: 0, z: 0 },
+    velocity: { vx: 0, vy: 0, vz: 0 },
+    rotation: 0.000001,
+    atmosphere: null
+  },
+  {
+    name: 'venus',
+    radius: 6051800,
+    mass: 4.867e24,
+    position: { x: 108200000000, y: 0, z: 0 },
+    velocity: { vx: 0, vy: 0, vz: 0 },
+    rotation: 0.0000005,
+    atmosphere: {
+      color: '#e8b66b',
+      intensity: 1.15,
+      thickness: 1.055,
+      mie: 0.65
     }
+  },
+  {
+    name: 'earth',
+    radius: 6371000,
+    mass: 5.972e24,
+    position: { x: 149600000000, y: 0, z: 0 },
+    velocity: { vx: 0, vy: 0, vz: 0 },
+    rotation: 0.0000729,
+    atmosphere: {
+      color: '#398dff',
+      intensity: 1.15,
+      thickness: 1.025,
+      mie: 0.25
+    }
+  },
+  {
+    name: 'mars',
+    radius: 3389500,
+    mass: 6.417e23,
+    position: { x: 227900000000, y: 0, z: 0 },
+    velocity: { vx: 0, vy: 0, vz: 0 },
+    rotation: 0.0000708,
+    atmosphere: {
+      color: '#d98765',
+      intensity: 0.42,
+      thickness: 1.018,
+      mie: 0.12
+    }
+  },
+  {
+    name: 'jupiter',
+    radius: 69911000,
+    mass: 1.898e27,
+    position: { x: 778500000000, y: 0, z: 0 },
+    velocity: { vx: 0, vy: 0, vz: 0 },
+    rotation: 0.000175,
+    atmosphere: {
+      color: '#d9b18b',
+      intensity: 0.75,
+      thickness: 1.035,
+      mie: 0.4
+    }
+  },
+  {
+    name: 'saturn',
+    radius: 58232000,
+    mass: 5.683e26,
+    position: { x: 1434000000000, y: 0, z: 0 },
+    velocity: { vx: 0, vy: 0, vz: 0 },
+    rotation: 0.00016,
+    atmosphere: {
+      color: '#e6ce9e',
+      intensity: 0.72,
+      thickness: 1.035,
+      mie: 0.35
+    }
+  },
+  {
+    name: 'uranus',
+    radius: 25362000,
+    mass: 8.681e25,
+    position: { x: 2871000000000, y: 0, z: 0 },
+    velocity: { vx: 0, vy: 0, vz: 0 },
+    rotation: 0.0001,
+    atmosphere: {
+      color: '#83e6e9',
+      intensity: 1.0,
+      thickness: 1.045,
+      mie: 0.3
+    }
+  },
+  {
+    name: 'neptune',
+    radius: 24622000,
+    mass: 1.024e26,
+    position: { x: 4495000000000, y: 0, z: 0 },
+    velocity: { vx: 0, vy: 0, vz: 0 },
+    rotation: 0.00011,
+    atmosphere: {
+      color: '#397bff',
+      intensity: 1.1,
+      thickness: 1.045,
+      mie: 0.35
+    }
+  },
+  {
+    name: 'pluto',
+    radius: 1188300,
+    mass: 1.303e22,
+    position: { x: 5906000000000, y: 0, z: 0 },
+    velocity: { vx: 0, vy: 0, vz: 0 },
+    rotation: 0.00001,
+    atmosphere: {
+      color: '#b7c9dc',
+      intensity: 0.12,
+      thickness: 1.008,
+      mie: 0.05
+    }
+  },
 
-]
-
-export default planets;
+  // Lunas
+  {
+    name: 'moon',
+    parent: 'earth',
+    radius: 1737400,
+    mass: 7.342e22,
+    position: { x: 149984400000, y: 0, z: 0 },
+    velocity: { vx: 0, vy: 0, vz: 0 },
+    rotation: 0.0000027,
+    atmosphere: null
+  },
+  {
+    name: 'io',
+    parent: 'jupiter',
+    radius: 1821600,
+    mass: 8.932e22,
+    position: { x: 778922000000, y: 0, z: 0 },
+    velocity: { vx: 0, vy: 0, vz: 0 },
+    rotation: 0.000041,
+    atmosphere: null
+  },
+  {
+    name: 'europe',
+    parent: 'jupiter',
+    radius: 1560800,
+    mass: 4.8e22,
+    position: { x: 779171000000, y: 0, z: 0 },
+    velocity: { vx: 0, vy: 0, vz: 0 },
+    rotation: 0.000032,
+    atmosphere: null
+  },
+  {
+    name: 'titan',
+    parent: 'saturn',
+    radius: 2574730,
+    mass: 1.3452e23,
+    position: { x: 1435200000000, y: 0, z: 0 },
+    velocity: { vx: 0, vy: 0, vz: 0 },
+    rotation: 0.0000046,
+    atmosphere: {
+      color: '#d99b50',
+      intensity: 1.25,
+      thickness: 1.065,
+      mie: 0.7
+    }
+  }
+];
 

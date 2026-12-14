@@ -1,18 +1,51 @@
+import { useState } from 'react';
 import { Canvas } from '@react-three/fiber';
+
 import Menu from './menu/Menu';
 import Scene from './scene/Scene';
+import FlightHUD from './scene/FlightHUD';
 
 export default function App() {
-    return (
+    const [hud, setHud] = useState({
+        telemetry: {
+            reference: 'Sun',
+            velocity: 0,
+            altitude: 0,
+            heading: 0,
+            pitch: 0,
+            isSun: true,
+            upLocal: { x: 0, y: 1, z: 0 },
+            progradeLocal: { x: 0, y: 0, z: 0 }
+        },
+        speed: 1,
+        direction: 1,
+        paused: false
+    });
 
+    return (
         <div className="App" style={styles.app}>
-            <Menu />
-            <Canvas
-                style={styles.canvas}
-                camera={{ position: [0.5, 0.5, 0], fov: 30, near: 0.00001, far: 100 }}
-            >
-                <Scene />
-            </Canvas>
+            {/* <Menu /> */}
+
+            <div style={styles.game}>
+                <Canvas
+                    style={styles.canvas}
+                    camera={{
+                        position: [0.5, 0.5, 0],
+                        fov: 30,
+                        near: 0.00001,
+                        far: 100
+                    }}
+                >
+                    <Scene onHUDUpdate={setHud} />
+                </Canvas>
+
+                <FlightHUD
+                    telemetry={hud.telemetry}
+                    speed={hud.speed}
+                    direction={hud.direction}
+                    paused={hud.paused}
+                />
+            </div>
         </div>
     );
 }
@@ -24,12 +57,17 @@ const styles = {
         height: '100vh',
         width: '100vw',
         overflow: 'hidden',
-        backgroundColor: '#000',
+        backgroundColor: '#000'
+    },
+    game: {
+        position: 'relative',
+        flex: 1,
+        minHeight: 0,
+        width: '100%'
     },
     canvas: {
-        flex: 1,
         display: 'block',
         width: '100%',
-        height: 'calc(100vh - 50px)'
-    },
+        height: '100%'
+    }
 };
