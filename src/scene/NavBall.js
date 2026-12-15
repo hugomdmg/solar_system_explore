@@ -1,3 +1,4 @@
+
 import { useEffect, useRef } from 'react';
 import * as THREE from 'three';
 
@@ -9,12 +10,12 @@ function Marker({ v, label, diamond = false }) {
     const color = COLORS[label];
     return <g opacity={v.x >= 0 ? 1 : .4}>
         {diamond
-            ? <path d={`M${x} ${y-7}l7 7-7 7-7-7z`} fill="#17212b" stroke={color}/>
-            : <circle cx={x} cy={y} r="7" fill="#17212b" stroke={color}/>}
-        <path d={`M${x-4} ${y}h8 M${x} ${y-4}v8`} stroke={color}/>
-        <text x={x+10} y={y-8} fill={color} fontSize="10"
+            ? <path d={`M${x} ${y - 7}l7 7-7 7-7-7z`} fill="#17212b" stroke={color} />
+            : <circle cx={x} cy={y} r="7" fill="#17212b" stroke={color} />}
+        <path d={`M${x - 4} ${y}h8 M${x} ${y - 4}v8`} stroke={color} />
+        <text x={x + 10} y={y - 8} fill={color} fontSize="10"
             stroke="#101820" strokeWidth="2.5" paintOrder="stroke">
-            {['P','R','T'][label]}
+            {['P', 'R', 'T'][label]}
         </text>
     </g>;
 }
@@ -23,26 +24,26 @@ export default function NavBall({ upLocal, progradeLocal, targetLocal }) {
     const canvas = useRef(null), refs = useRef({});
     const up = upLocal || { x: 0, y: 1, z: 0 };
     const norm = v => {
-        const l = Math.hypot(v.x,v.y,v.z) || 1;
-        return new THREE.Vector3(v.x/l,v.y/l,v.z/l);
+        const l = Math.hypot(v.x, v.y, v.z) || 1;
+        return new THREE.Vector3(v.x / l, v.y / l, v.z / l);
     };
 
     useEffect(() => {
         const renderer = new THREE.WebGLRenderer({
             canvas: canvas.current, alpha: true, antialias: true
         });
-        renderer.setSize(SIZE,SIZE,false);
-        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1,2));
+        renderer.setSize(SIZE, SIZE, false);
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
 
         const scene = new THREE.Scene();
-        const camera = new THREE.OrthographicCamera(-1.08,1.08,1.08,-1.08,.1,10);
-        camera.position.set(3,0,0);
-        camera.lookAt(0,0,0);
+        const camera = new THREE.OrthographicCamera(-1.08, 1.08, 1.08, -1.08, .1, 10);
+        camera.position.set(3, 0, 0);
+        camera.lookAt(0, 0, 0);
 
-        const geometry = new THREE.SphereGeometry(.95,96,96);
+        const geometry = new THREE.SphereGeometry(.95, 96, 96);
         const material = new THREE.ShaderMaterial({
             uniforms: {
-                uUp: { value: new THREE.Vector3(0,1,0) },
+                uUp: { value: new THREE.Vector3(0, 1, 0) },
                 uGrid: { value: new THREE.Matrix4() }
             },
             vertexShader: `
@@ -65,7 +66,7 @@ export default function NavBall({ upLocal, progradeLocal, targetLocal }) {
                     vec3 p=normalize(n), q=normalize((uGrid*vec4(p,0.)).xyz);
                     float h=dot(p,normalize(uUp));
                     float lat=asin(clamp(q.y,-1.,1.)), lon=atan(q.z,q.x);
-                    vec3 c=mix(vec3(.82,.34,.1),vec3(.12,.4,.67),smoothstep(-.025,.025,h));
+                    vec3 c=mix(vec3(.12,.4,.67),vec3(.82,.34,.1),smoothstep(-.025,.025,h));
                     float grid=max(line(sin(lat*18.),.035),line(sin(lon*18.),.035))*.35;
                     float major=max(line(sin(lat*6.),.035),line(sin(lon*6.),.035))*.48;
                     float axis=max(line(q.y,.018),line(q.z,.018))*.45;
@@ -80,9 +81,9 @@ export default function NavBall({ upLocal, progradeLocal, targetLocal }) {
             `
         });
 
-        scene.add(new THREE.Mesh(geometry,material));
+        scene.add(new THREE.Mesh(geometry, material));
         refs.current = { renderer, scene, camera, material };
-        renderer.render(scene,camera);
+        renderer.render(scene, camera);
 
         return () => {
             geometry.dispose();
@@ -96,17 +97,17 @@ export default function NavBall({ upLocal, progradeLocal, targetLocal }) {
         const { renderer, scene, camera, material } = refs.current;
         if (!renderer) return;
 
-        const u = norm(up);
+        const u = norm(up).negate();
         const ref = Math.abs(u.y) > .99
-            ? new THREE.Vector3(0,0,1)
-            : new THREE.Vector3(0,1,0);
-        const east = new THREE.Vector3().crossVectors(ref,u).normalize();
-        const north = new THREE.Vector3().crossVectors(u,east).normalize();
+            ? new THREE.Vector3(0, 0, 1)
+            : new THREE.Vector3(0, 1, 0);
+        const east = new THREE.Vector3().crossVectors(u, ref).normalize();
+        const north = new THREE.Vector3().crossVectors(u, east).normalize();
 
         material.uniforms.uUp.value.copy(u);
-        material.uniforms.uGrid.value.makeBasis(east,u,north).transpose();
-        renderer.render(scene,camera);
-    }, [up.x,up.y,up.z]);
+        material.uniforms.uGrid.value.makeBasis(east, u, north).transpose();
+        renderer.render(scene, camera);
+    }, [up.x, up.y, up.z]);
 
     const pro = progradeLocal && norm(progradeLocal);
     const markers = [
@@ -122,33 +123,33 @@ export default function NavBall({ upLocal, progradeLocal, targetLocal }) {
     }}>
         <div style={{ position: 'relative', width: SIZE, height: SIZE }}>
             <canvas ref={canvas} width={SIZE} height={SIZE}
-                style={{ width: SIZE, height: SIZE }}/>
+                style={{ width: SIZE, height: SIZE }} />
             <svg viewBox={`0 0 ${SIZE} ${SIZE}`}
                 style={{ position: 'absolute', inset: 0, overflow: 'visible' }}>
                 <defs>
                     <clipPath id="navball">
-                        <circle cx={C} cy={C} r={R}/>
+                        <circle cx={C} cy={C} r={R} />
                     </clipPath>
                 </defs>
-                <circle cx={C} cy={C} r={R} fill="none" stroke="#dce8f5" strokeWidth="2"/>
+                <circle cx={C} cy={C} r={R} fill="none" stroke="#dce8f5" strokeWidth="2" />
                 <g clipPath="url(#navball)">
-                    {markers.map((m,i) => m && <Marker key={i} {...m}/>)}
+                    {markers.map((m, i) => m && <Marker key={i} {...m} />)}
                 </g>
-                {Array.from({ length: 72 },(_,i) => {
-                    const a=(i*5-90)*Math.PI/180;
-                    const r=R+1, outer=R+(i%6===0?11:i%3===0?8:5);
+                {Array.from({ length: 72 }, (_, i) => {
+                    const a = (i * 5 - 90) * Math.PI / 180;
+                    const r = R + 1, outer = R + (i % 6 === 0 ? 11 : i % 3 === 0 ? 8 : 5);
                     return <line key={i}
-                        x1={C+Math.cos(a)*r} y1={C+Math.sin(a)*r}
-                        x2={C+Math.cos(a)*outer} y2={C+Math.sin(a)*outer}
-                        stroke="#dce8f5" strokeWidth={i%6===0?1.8:1}/>;
+                        x1={C + Math.cos(a) * r} y1={C + Math.sin(a) * r}
+                        x2={C + Math.cos(a) * outer} y2={C + Math.sin(a) * outer}
+                        stroke="#dce8f5" strokeWidth={i % 6 === 0 ? 1.8 : 1} />;
                 })}
-                <path d={`M${C-10} ${C-R-12}L${C} ${C-R+5}L${C+10} ${C-R-12}`}
-                    fill="none" stroke="white" strokeWidth="2.5"/>
-                <circle cx={C} cy={C} r="3" fill="white"/>
+                <path d={`M${C - 10} ${C - R - 12}L${C} ${C - R + 5}L${C + 10} ${C - R - 12}`}
+                    fill="none" stroke="white" strokeWidth="2.5" />
+                <circle cx={C} cy={C} r="3" fill="white" />
             </svg>
         </div>
         <div style={{ display: 'flex', justifyContent: 'center', gap: 9, fontSize: 9 }}>
-            {['P PRO','R RETRO','T TARGET'].map((v,i) =>
+            {['P PRO', 'R RETRO', 'T TARGET'].map((v, i) =>
                 <span key={v} style={{ color: COLORS[i] }}>{v}</span>
             )}
         </div>
