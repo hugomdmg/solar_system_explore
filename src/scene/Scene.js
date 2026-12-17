@@ -47,9 +47,9 @@ function createSystem() {
         const v = Math.sqrt(G * parent.mass / r);
 
         Object.assign(p.velocity, {
-            vx: parent.velocity.vx - dz / r * v,
+            vx: parent.velocity.vx + dz / r * v,
             vy: parent.velocity.vy,
-            vz: parent.velocity.vz + dx / r * v
+            vz: parent.velocity.vz - dx / r * v
         });
     });
 

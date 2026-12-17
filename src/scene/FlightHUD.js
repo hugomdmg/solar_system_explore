@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import NavBall from './NavBall';
+import InstructionsPanel from './InstructionsPanel';
 
 const LEVELS = [1, 5, 10, 50, 100, 1000, 10000, 100000];
 const panel = {
@@ -33,9 +34,11 @@ export default function FlightHUD({
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                 <button style={{ ...btn, fontSize: 21 }} disabled={index <= 0} onClick={() => change?.(levels[index - 1])}>‹</button>
                 {LEVELS.map(v => <button key={v} disabled={v > max} onClick={() => change?.(v)}
-                    style={{ ...btn, fontSize: 9, padding: 4, opacity: v > max ? .2 : 1,
+                    style={{
+                        ...btn, fontSize: 9, padding: 4, opacity: v > max ? .2 : 1,
                         color: v === speed ? 'white' : '#8fa6b9',
-                        background: v === speed ? 'rgba(90,155,200,.35)' : 'transparent' }}>
+                        background: v === speed ? 'rgba(90,155,200,.35)' : 'transparent'
+                    }}>
                     {v >= 1000 ? `${v / 1000}k` : v}
                 </button>)}
                 <button style={{ ...btn, fontSize: 21 }} disabled={index < 0 || index === levels.length - 1}
@@ -70,5 +73,6 @@ export default function FlightHUD({
                 }} />
             </div>
         </div>
+                <InstructionsPanel />
     </div>;
 }
