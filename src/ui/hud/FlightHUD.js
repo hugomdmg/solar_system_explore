@@ -2,6 +2,7 @@
 import { useState } from 'react';
 import NavBall from './NavBall';
 import InstructionsPanel from './InstructionsPanel';
+import CelestialSelectorPanel from './CelestialSelectorPanel';
 
 const LEVELS = [1, 5, 10, 50, 100, 1000, 10000, 100000];
 
@@ -32,10 +33,13 @@ export default function FlightHUD({
     speed = 1,
     paused = false,
     nearPlanet = false,
+    nearEarth = false,
     onTimeWarpChange,
     setTimeWarp,
     seaLevel = 0,
-    onSeaLevelChange
+    onSeaLevelChange,
+    selected,
+    onSelected
 }) {
     const [open, setOpen] = useState(true);
 
@@ -193,7 +197,7 @@ export default function FlightHUD({
             </div>
 
             {/* SEA LEVEL */}
-            <div style={{
+            {nearEarth && <div style={{
                 ...panel,
                 bottom: 16,
                 left: '50%',
@@ -242,9 +246,13 @@ export default function FlightHUD({
                     <span>0 m</span>
                     <span>9.000 m</span>
                 </div>
-            </div>
+            </div>}
 
             <InstructionsPanel />
+            <CelestialSelectorPanel
+                selected={selected}
+                onSelect={onSelected}
+            />
         </div>
     );
 }

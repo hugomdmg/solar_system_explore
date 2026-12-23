@@ -3,16 +3,20 @@ import { useEffect, useRef, useState } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import { OrbitControls, Environment } from '@react-three/drei';
 
-import ShipController from './ShipController';
-import PlanetView from './PlanetView';
-import Gravity from '../services/gravityService';
+import ShipController from '../ship/ShipController';
+import PlanetView from '../planet/PlanetView';
+import Gravity from '../../services/gravityService';
 import { createSystem, telemetry, dist, G } from './system';
 
 const WARP = [1, 5, 10, 50, 100, 1000, 10000, 100000];
 
 export default function Scene({
     onHUDUpdate,
-    seaLevel = 0
+    seaLevel = 0,
+    selected = 'earth',
+    onSelected,
+    onDirectSelected,
+    selectionMode = 'initial'
 }) {
     const { camera } = useThree();
 
@@ -27,9 +31,9 @@ export default function Scene({
     const [bodies, setBodies] = useState(system.bodies);
     const [paused, setPaused] = useState(false);
     const [speed, setSpeed] = useState(1);
-    const [selected, setSelected] = useState('sun');
     const [explore, setExplore] = useState(false);
     const [crashed, setCrashed] = useState(false);
+    const [nearAnyBody, setNearAnyBody] = useState(false);
 
     const bodiesRef = useRef(system.bodies);
     const gravity = useRef(new Gravity(G));
@@ -39,6 +43,8 @@ export default function Scene({
     const near = useRef(false);
     const crashTimer = useRef(null);
     const crashedRef = useRef(false);
+    const nearAnyRef = useRef(false);
+    const nearEarthRef = useRef(false);
 
     useEffect(() => {
         callback.current = onHUDUpdate;
@@ -55,10 +61,34 @@ export default function Scene({
 
         setPaused(false);
         setSpeed(1);
-        setSelected('sun');
         setExplore(false);
         setCrashed(false);
     }, [system]);
+
+    useEffect(() => {
+        const targetBody = system.bodies.find(body => body.name === selected);
+        if (!targetBody) return;
+
+        const target = targetBody.position;
+        if (selectionMode !== 'direct') {
+            const distance = Math.max(targetBody.radius * 5, 1e-5);
+            camera.position.set(
+                target.x,
+                target.y,
+                target.z + distance
+            );
+        }
+        camera.lookAt(target.x, target.y, target.z);
+
+        if (controls.current) {
+            controls.current.target.set(
+                target.x,
+                target.y,
+                target.z
+            );
+            controls.current.update();
+        }
+    }, [camera, system, selected, selectionMode]);
 
     useEffect(() => {
         const key = e => {
@@ -115,6 +145,26 @@ export default function Scene({
 
     useFrame((_, delta) => {
         if (crashedRef.current) return;
+
+        const nearAny = bodiesRef.current.some(body => {
+            const distance = dist(camera.position, body.position);
+            const threshold = nearAnyRef.current ? 14 : 10;
+            return distance < body.radius * threshold;
+        });
+
+        if (nearAny !== nearAnyRef.current) {
+            nearAnyRef.current = nearAny;
+            setNearAnyBody(nearAny);
+        }
+
+        const earth = bodiesRef.current.find(body => body.name === 'earth');
+        const earthDistance = earth
+            ? dist(camera.position, earth.position)
+            : Infinity;
+        const nearEarth = earth
+            ? earthDistance < earth.radius * (nearEarthRef.current ? 14 : 10)
+            : false;
+        nearEarthRef.current = nearEarth;
 
         const close = bodiesRef.current.some(b =>
             b.name !== 'sun' &&
@@ -178,6 +228,7 @@ export default function Scene({
                 direction: 1,
                 paused,
                 nearPlanet: close,
+                nearEarth,
                 setTimeWarp: s => setSpeed(
                     WARP.includes(s)
                         ? Math.min(s, close ? 1000 : 100000)
@@ -203,15 +254,21 @@ export default function Scene({
                 <PlanetView
                     key={p.name}
                     planet={p}
+                    bodies={bodies}
                     camera={camera}
+                    nearAnyBody={nearAnyBody}
                     explore={explore}
-                    onClick={() => setSelected(p.name)}
+                    onClick={() => onDirectSelected?.(p.name)}
                     seaLevel={seaLevel}
                 />
             ))}
 
-            <ambientLight intensity={.04} />
-            <pointLight position={[0, 0, 0]} intensity={10} />
+            <ambientLight intensity={.025} />
+            <pointLight
+                position={[0, 0, 0]}
+                intensity={10}
+                decay={0.5}
+            />
 
             <Environment
                 files="/maps/stars.jpg"

@@ -81,29 +81,17 @@ function ControlRow({ control, color }) {
 export default function InstructionsPanel() {
     const [open, setOpen] = useState(false);
 
-
     return (
-        <div style={{
-            position: 'fixed',
-            right: 16,
-            bottom: 16,
-            zIndex: 10000,
-            width: 'min(235px, calc(100vw - 32px))',
-            maxHeight: 'calc(100dvh - 32px)',
-            display: 'flex',
-            flexDirection: 'column',
-            alignItems: 'stretch',
-            fontFamily: 'monospace',
-            color: 'white',
-            pointerEvents: 'auto'
-        }}>
-
-            {/* BOTÓN SIEMPRE VISIBLE */}
+        <>
             <button
                 onClick={() => setOpen(prev => !prev)}
+                type="button"
+                aria-expanded={open}
                 style={{
-                    alignSelf: 'flex-end',
-                    flexShrink: 0,
+                    position: 'fixed',
+                    right: 16,
+                    bottom: 16,
+                    zIndex: 10002,
                     padding: '10px 16px',
                     background: 'rgba(12, 22, 32, .98)',
                     border: '1px solid #405365',
@@ -113,18 +101,21 @@ export default function InstructionsPanel() {
                     fontSize: 11,
                     fontWeight: 'bold',
                     cursor: 'pointer',
-                    marginBottom: 8,
-                    boxShadow: '0 4px 12px #000b'
+                    boxShadow: '0 4px 12px #000b',
+                    pointerEvents: 'auto'
                 }}
             >
                 {open ? '− CLOSE MANUAL' : '+ INSTRUCTIONS'}
             </button>
 
-            {/* PANEL CON SCROLL */}
             {open && (
                 <div style={{
-                    minHeight: 0,
-                    maxHeight: 'calc(100dvh - 85px)',
+                    position: 'fixed',
+                    right: 16,
+                    bottom: 62,
+                    zIndex: 10001,
+                    width: 'min(235px, calc(100vw - 32px))',
+                    maxHeight: 'calc(100dvh - 78px)',
                     overflowY: 'auto',
                     overscrollBehavior: 'contain',
                     boxSizing: 'border-box',
@@ -134,7 +125,10 @@ export default function InstructionsPanel() {
                     borderRadius: 8,
                     boxShadow: '0 4px 12px #000b',
                     scrollbarWidth: 'thin',
-                    scrollbarColor: '#53677a transparent'
+                    scrollbarColor: '#53677a transparent',
+                    fontFamily: 'monospace',
+                    color: 'white',
+                    pointerEvents: 'auto'
                 }}>
 
                     <div style={{
@@ -222,7 +216,7 @@ export default function InstructionsPanel() {
                     </div>
                 </div>
             )}
-        </div>
+        </>
     );
 
 }

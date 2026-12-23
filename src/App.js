@@ -2,27 +2,30 @@
 import { useState } from 'react';
 import { Canvas } from '@react-three/fiber';
 
-import Scene from './scene/Scene';
+import Scene from './scene/core/Scene';
 import FlightHUD from './ui/hud/FlightHUD';
 
 export default function App() {
     const [seaLevel, setSeaLevel] = useState(0);
+    const [selected, setSelected] = useState('earth');
+    const [selectionMode, setSelectionMode] = useState('initial');
 
     const [hud, setHud] = useState({
         telemetry: {
-            reference: 'Sun',
+            reference: 'Earth',
             velocity: 0,
             altitude: 0,
             heading: 0,
             pitch: 0,
-            isSun: true,
+            isSun: false,
             upLocal: { x: 0, y: 1, z: 0 },
             progradeLocal: { x: 0, y: 0, z: 0 }
         },
         speed: 1,
         direction: 1,
         paused: false,
-        nearPlanet: false
+        nearPlanet: false,
+        nearEarth: false
     });
 
     return (
@@ -40,6 +43,13 @@ export default function App() {
                     <Scene
                         onHUDUpdate={setHud}
                         seaLevel={seaLevel}
+                        selected={selected}
+                        onSelected={setSelected}
+                        selectionMode={selectionMode}
+                        onDirectSelected={bodyName => {
+                            setSelected(bodyName);
+                            setSelectionMode('direct');
+                        }}
                     />
                 </Canvas>
 
@@ -49,9 +59,15 @@ export default function App() {
                     direction={hud.direction}
                     paused={hud.paused}
                     nearPlanet={hud.nearPlanet}
+                    nearEarth={hud.nearEarth}
                     seaLevel={seaLevel}
                     onSeaLevelChange={setSeaLevel}
                     setTimeWarp={hud.setTimeWarp}
+                    selected={selected}
+                    onSelected={bodyName => {
+                        setSelected(bodyName);
+                        setSelectionMode('panel');
+                    }}
                 />
             </div>
         </div>

@@ -39,7 +39,7 @@ export default function Atmosphere({ radius, position = [0, 0, 0], color = '#258
                 #include <colorspace_fragment>
             }
         `,
-        side: THREE.DoubleSide,
+        side: THREE.BackSide,
         transparent: true,
         blending: THREE.AdditiveBlending,
         depthWrite: false
@@ -49,7 +49,7 @@ export default function Atmosphere({ radius, position = [0, 0, 0], color = '#258
 
     return radius > 0 ? (
         <mesh position={position} renderOrder={10}>
-            <sphereGeometry args={[radius * thickness, 128, 128]} />
+            <sphereGeometry args={[radius * thickness, 64, 64]} />
             <primitive object={material} attach="material" />
         </mesh>
     ) : null;

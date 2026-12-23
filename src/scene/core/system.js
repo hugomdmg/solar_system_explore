@@ -1,6 +1,6 @@
 import * as THREE from 'three';
-import planetsData from '../data/data_planets';
-import Ship from '../data/ship';
+import planetsData from '../../data/data_planets';
+import Ship from '../../data/ship';
 
 export const G = 6.674e-11;
 export const SCALE = 1e11;
@@ -56,19 +56,67 @@ export function createSystem() {
 
     const r = earth.radius + 1e7 / SCALE;
     const v = Math.sqrt(G * earth.mass / r);
+    const dawnOffset = Math.SQRT1_2;
+    const velocity = {
+        vx: earth.velocity.vx,
+        vy: earth.velocity.vy,
+        vz: earth.velocity.vz - v
+    };
+    const speed = Math.hypot(
+        velocity.vx,
+        velocity.vy,
+        velocity.vz
+    );
+    const direction = {
+        x: velocity.vx / speed,
+        y: velocity.vy / speed,
+        z: velocity.vz / speed
+    };
+    const up = { x: 0, y: 1, z: 0 };
+    const upProjection = up.y - (
+        up.x * direction.x +
+        up.y * direction.y +
+        up.z * direction.z
+    ) * direction.y;
+    const uy = upProjection === 0
+        ? { x: 0, y: 0, z: 1 }
+        : {
+            x: -(
+                up.x * direction.x +
+                up.y * direction.y +
+                up.z * direction.z
+            ) * direction.x,
+            y: upProjection,
+            z: -(
+                up.x * direction.x +
+                up.y * direction.y +
+                up.z * direction.z
+            ) * direction.z
+        };
+    const uyLength = Math.hypot(uy.x, uy.y, uy.z);
+    uy.x /= uyLength;
+    uy.y /= uyLength;
+    uy.z /= uyLength;
+    const uz = {
+        x: direction.y * uy.z - direction.z * uy.y,
+        y: direction.z * uy.x - direction.x * uy.z,
+        z: direction.x * uy.y - direction.y * uy.x
+    };
 
     return {
         bodies,
         ship: new Ship({
             position: {
-                x: earth.position.x + r,
+                x: earth.position.x - r * dawnOffset,
                 y: earth.position.y,
-                z: earth.position.z
+                z: earth.position.z + r * dawnOffset
             },
-            velocity: {
-                vx: earth.velocity.vx,
-                vy: earth.velocity.vy,
-                vz: earth.velocity.vz + v
+            velocity,
+            direction,
+            R: {
+                ux: direction,
+                uy,
+                uz
             }
         })
     };

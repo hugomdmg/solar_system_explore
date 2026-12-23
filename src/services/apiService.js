@@ -36,13 +36,12 @@ export default class ApiService {
         try {
             const response = await fetch(this.url + '/images/' + name);
             if (!response.ok) {
-                throw new Error(`Error obtaining image: ${response.statusText}`);
+                return '/' + name;
             }
             const blob = await response.blob();
             return URL.createObjectURL(blob);
         } catch (error) {
-            console.error('Error:', error);
-            return null
+            return '/' + name;
         }
     }
 

@@ -122,12 +122,7 @@ const planets = [
     position: { x: 5906000000000, y: 0, z: 0 },
     velocity: { vx: 0, vy: 0, vz: 0 },
     rotation: 0.00001,
-    atmosphere: {
-      color: '#b7c9dc',
-      intensity: 0.12,
-      thickness: 1.008,
-      mie: 0.05
-    }
+    atmosphere: null
   },
 
   // Lunas
@@ -136,7 +131,7 @@ const planets = [
     parent: 'earth',
     radius: 1737400,
     mass: 7.342e22,
-    position: { x: 149984400000, y: 0, z: 0 },
+    position: { x: 149329000000, y: 0, z: 271000000 },
     velocity: { vx: 0, vy: 0, vz: 0 },
     rotation: 0.0000027,
     atmosphere: null
@@ -146,7 +141,7 @@ const planets = [
     parent: 'jupiter',
     radius: 1821600,
     mass: 8.932e22,
-    position: { x: 778922000000, y: 0, z: 0 },
+    position: { x: 778201000000, y: 0, z: 299000000 },
     velocity: { vx: 0, vy: 0, vz: 0 },
     rotation: 0.000041,
     atmosphere: null
@@ -156,7 +151,7 @@ const planets = [
     parent: 'jupiter',
     radius: 1560800,
     mass: 4.8e22,
-    position: { x: 779171000000, y: 0, z: 0 },
+    position: { x: 778026000000, y: 0, z: 474000000 },
     velocity: { vx: 0, vy: 0, vz: 0 },
     rotation: 0.000032,
     atmosphere: null
@@ -166,15 +161,10 @@ const planets = [
     parent: 'saturn',
     radius: 2574730,
     mass: 1.3452e23,
-    position: { x: 1435200000000, y: 0, z: 0 },
+    position: { x: 1433151000000, y: 0, z: 849000000 },
     velocity: { vx: 0, vy: 0, vz: 0 },
     rotation: 0.0000046,
-    atmosphere: {
-      color: '#d99b50',
-      intensity: 1.25,
-      thickness: 1.065,
-      mie: 0.7
-    }
+    atmosphere: null
   }
 ];
 
