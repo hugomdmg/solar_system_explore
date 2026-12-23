@@ -35,18 +35,16 @@ export default function PlanetView({
                 return parentDistance < parent.radius * 14;
             })()
             : false;
-        const nearMoon = planet.name === 'earth'
-            ? bodies.some(body =>
-                body.parent === 'earth' &&
-                camera.position.distanceTo(
-                    new THREE.Vector3(
-                        body.position.x,
-                        body.position.y,
-                        body.position.z
-                    )
-                ) < body.radius * 14
-            )
-            : false;
+        const nearMoon = bodies.some(body =>
+            body.parent === planet.name &&
+            camera.position.distanceTo(
+                new THREE.Vector3(
+                    body.position.x,
+                    body.position.y,
+                    body.position.z
+                )
+            ) < body.radius * 14
+        );
         const visible = planet.name === 'sun' ||
             nearOwn ||
             nearParent ||

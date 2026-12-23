@@ -80,12 +80,7 @@ const planets = [
     position: { x: 1434000000000, y: 0, z: 0 },
     velocity: { vx: 0, vy: 0, vz: 0 },
     rotation: 0.00016,
-    atmosphere: {
-      color: '#e6ce9e',
-      intensity: 0.72,
-      thickness: 1.035,
-      mie: 0.35
-    }
+    atmosphere: null
   },
   {
     name: 'uranus',

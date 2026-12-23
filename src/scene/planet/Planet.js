@@ -95,7 +95,7 @@ export default function Planet({ scale, planet, render, onClick, explore = false
             </mesh>}
 
             {visible && (planet.name === 'sun' || !nearAnyBody || nearThisBody) && <group position={pos} ref={mesh}>
-                <mesh onClick={click}>
+                <mesh onClick={click} castShadow receiveShadow>
                     <sphereGeometry args={[radius, 128, 128]} />
                     <meshStandardMaterial map={texture} color={texture ? 'white' : sun ? 'orange' : 'gray'} emissive="white" emissiveIntensity={sun ? 1 : 0} />
                 </mesh>

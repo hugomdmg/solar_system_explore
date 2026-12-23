@@ -17,7 +17,7 @@ export default function SaturnRings({ radius }) {
     return (
         <group rotation={[Math.PI / 2, 0, 0]}>
             {RING_BANDS.map((band, index) => (
-                <mesh key={index}>
+                <mesh key={index} receiveShadow renderOrder={index}>
                     <ringGeometry
                         args={[
                             radius * band.inner,
@@ -34,7 +34,9 @@ export default function SaturnRings({ radius }) {
                         metalness={0}
                         emissive={band.color}
                         emissiveIntensity={0.22}
-                        depthWrite={false}
+                        depthTest
+                        depthWrite
+                        alphaTest={0.01}
                         toneMapped={false}
                     />
                 </mesh>

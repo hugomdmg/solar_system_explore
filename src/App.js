@@ -33,6 +33,8 @@ export default function App() {
             <div style={styles.game}>
                 <Canvas
                     style={styles.canvas}
+                    shadows
+                    gl={{ logarithmicDepthBuffer: true }}
                     camera={{
                         position: [0.5, 0.5, 0],
                         fov: 30,

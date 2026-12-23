@@ -268,6 +268,10 @@ export default function Scene({
                 position={[0, 0, 0]}
                 intensity={10}
                 decay={0.5}
+                castShadow
+                shadow-mapSize-width={1024}
+                shadow-mapSize-height={1024}
+                shadow-bias={-0.0005}
             />
 
             <Environment
