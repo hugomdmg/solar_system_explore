@@ -1,5 +1,5 @@
 
-import { useEffect, useRef } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import * as THREE from 'three';
 
 const SIZE = 210, C = 105, R = 83;
@@ -22,7 +22,10 @@ function Marker({ v, label, diamond = false }) {
 
 export default function NavBall({ upLocal, progradeLocal, targetLocal }) {
     const canvas = useRef(null), refs = useRef({});
-    const up = upLocal || { x: 0, y: 1, z: 0 };
+    const up = useMemo(
+        () => upLocal || { x: 0, y: 1, z: 0 },
+        [upLocal]
+    );
     const norm = v => {
         const l = Math.hypot(v.x, v.y, v.z) || 1;
         return new THREE.Vector3(v.x / l, v.y / l, v.z / l);
@@ -107,7 +110,7 @@ export default function NavBall({ upLocal, progradeLocal, targetLocal }) {
         material.uniforms.uUp.value.copy(u);
         material.uniforms.uGrid.value.makeBasis(east, u, north).transpose();
         renderer.render(scene, camera);
-    }, [up.x, up.y, up.z]);
+    }, [up]);
 
     const pro = progradeLocal && norm(progradeLocal);
     const markers = [

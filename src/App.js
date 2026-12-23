@@ -2,9 +2,8 @@
 import { useState } from 'react';
 import { Canvas } from '@react-three/fiber';
 
-import Menu from './menu/Menu';
 import Scene from './scene/Scene';
-import FlightHUD from './scene/FlightHUD';
+import FlightHUD from './ui/hud/FlightHUD';
 
 export default function App() {
     const [seaLevel, setSeaLevel] = useState(0);

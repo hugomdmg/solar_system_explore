@@ -1,4 +1,4 @@
-export default [
+const planets = [
   {
     name: 'sun',
     radius: 696340000,
@@ -177,4 +177,6 @@ export default [
     }
   }
 ];
+
+export default planets;
 

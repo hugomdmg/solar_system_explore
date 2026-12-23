@@ -97,9 +97,9 @@ export default function Menu() {
                     </div>
                 </div>
                 <div className="links-container">
-                    <a href="https://www.linkedin.com/in/hugo-munoz-de-morales-grado/" target="_blank" className="link">LinkedIn</a>
-                    <a href="https://github.com/hugomdmg?tab=repositories" target="_blank" className="link">GitHub</a>
-                    <a href="https://main.d183snd9vhmvw3.amplifyapp.com/" target="_blank" className="link">Portfolio</a>
+                    <a href="https://www.linkedin.com/in/hugo-munoz-de-morales-grado/" target="_blank" rel="noreferrer" className="link">LinkedIn</a>
+                    <a href="https://github.com/hugomdmg?tab=repositories" target="_blank" rel="noreferrer" className="link">GitHub</a>
+                    <a href="https://main.d183snd9vhmvw3.amplifyapp.com/" target="_blank" rel="noreferrer" className="link">Portfolio</a>
                 </div>
             </div>
         </div>
