@@ -15,7 +15,9 @@ const SCALE = 1e11;
 const WARP = [1, 5, 10, 50, 100, 1000, 10000, 100000];
 
 const dist = (a, b) => Math.hypot(
-    a.x - b.x, a.y - b.y, a.z - b.z
+    a.x - b.x,
+    a.y - b.y,
+    a.z - b.z
 );
 
 function createSystem() {
@@ -28,7 +30,11 @@ function createSystem() {
             y: p.position.y / SCALE,
             z: p.position.z / SCALE
         },
-        velocity: { vx: 0, vy: 0, vz: 0 }
+        velocity: {
+            vx: 0,
+            vy: 0,
+            vz: 0
+        }
     }));
 
     bodies.forEach(p => {
@@ -140,19 +146,29 @@ function telemetry(ship, bodies) {
         ) % 360,
         pitch: speed
             ? Math.asin(THREE.MathUtils.clamp(
-                radial / speed, -1, 1
+                radial / speed,
+                -1,
+                1
             )) * 180 / Math.PI
             : 0,
         isSun: reference.name === 'sun',
         upLocal: local({
-            x: -up.x, y: -up.y, z: -up.z
+            x: -up.x,
+            y: -up.y,
+            z: -up.z
         }),
         targetLocal: local(up),
         progradeLocal: local(v)
     };
 }
 
-function PlanetView({ planet, camera, explore, onClick }) {
+function PlanetView({
+    planet,
+    camera,
+    explore,
+    onClick,
+    seaLevel
+}) {
     const [render, setRender] = useState(
         planet.name === 'sun'
     );
@@ -175,11 +191,15 @@ function PlanetView({ planet, camera, explore, onClick }) {
             scale={1}
             explore={explore}
             onClick={onClick}
+            seaLevel={planet.name === 'earth' ? seaLevel : 0}
         />
     );
 }
 
-export default function Scene({ onHUDUpdate }) {
+export default function Scene({
+    onHUDUpdate,
+    seaLevel = 0
+}) {
     const { camera } = useThree();
 
     const [run, setRun] = useState(() => ({
@@ -237,7 +257,9 @@ export default function Scene({ onHUDUpdate }) {
                 setPaused(p => !p);
             }
 
-            if (k === 't') setExplore(p => !p);
+            if (k === 't') {
+                setExplore(p => !p);
+            }
 
             if (k === 'x') {
                 setSpeed(s =>
@@ -292,20 +314,24 @@ export default function Scene({ onHUDUpdate }) {
         near.current = close;
 
         const currentSpeed = Math.min(
-            speed, close ? 1000 : 100000
+            speed,
+            close ? 1000 : 100000
         );
 
         if (!paused) {
             const dt = delta * currentSpeed;
+
             const steps = Math.min(
-                100, Math.max(1, Math.ceil(Math.abs(dt) / 300))
+                100,
+                Math.max(1, Math.ceil(Math.abs(dt) / 300))
             );
 
             let next = bodiesRef.current;
 
             for (let i = 0; i < steps; i++) {
                 next = gravity.current.gravitationalField(
-                    next, dt / steps
+                    next,
+                    dt / steps
                 );
             }
 
@@ -347,40 +373,43 @@ export default function Scene({ onHUDUpdate }) {
         }
     });
 
-    return <>
-        <ShipController
-            key={id}
-            ship={ship}
-            bodies={bodies}
-            explore={explore}
-            paused={paused || crashed}
-            timeScale={speed}
-            onCrash={crash}
-        />
-
-        {bodies.map(p => (
-            <PlanetView
-                key={p.name}
-                planet={p}
-                camera={camera}
+    return (
+        <>
+            <ShipController
+                key={id}
+                ship={ship}
+                bodies={bodies}
                 explore={explore}
-                onClick={() => setSelected(p.name)}
+                paused={paused || crashed}
+                timeScale={speed}
+                onCrash={crash}
             />
-        ))}
 
-        <ambientLight intensity={.04}/>
-        <pointLight position={[0, 0, 0]} intensity={10}/>
+            {bodies.map(p => (
+                <PlanetView
+                    key={p.name}
+                    planet={p}
+                    camera={camera}
+                    explore={explore}
+                    onClick={() => setSelected(p.name)}
+                    seaLevel={seaLevel}
+                />
+            ))}
 
-        <Environment
-            files="/maps/stars.jpg"
-            background
-        />
+            <ambientLight intensity={.04} />
+            <pointLight position={[0, 0, 0]} intensity={10} />
 
-        <OrbitControls
-            ref={controls}
-            enabled={!explore && !crashed}
-            maxDistance={50}
-            minDistance={.00001}
-        />
-    </>;
+            <Environment
+                files="/maps/stars.jpg"
+                background
+            />
+
+            <OrbitControls
+                ref={controls}
+                enabled={!explore && !crashed}
+                maxDistance={50}
+                minDistance={.00001}
+            />
+        </>
+    );
 }

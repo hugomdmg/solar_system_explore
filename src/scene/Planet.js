@@ -12,7 +12,7 @@ import Atmosphere from './Atmosphere';
 const dinamics = new Dinamics();
 const api = new Api();
 
-export default function Planet({ scale, planet, render, onClick, explore = false }) {
+export default function Planet({ scale, planet, render, onClick, explore = false,  seaLevel = 0 }) {
     const mesh = useRef();
     const [texture, setTexture] = useState(null);
     const [globe, setGlobe] = useState(false);
@@ -50,7 +50,7 @@ export default function Planet({ scale, planet, render, onClick, explore = false
         {planet.atmosphere && <Atmosphere position={pos} radius={radius} {...planet.atmosphere} />}
 
         {earth && globe ? <>
-            <GlobeEmbedded position={pos} radius={radius} rotation={planet.rotation} baseTexture={texture} explore={explore} />
+            <GlobeEmbedded seaLevel={seaLevel} position={pos} radius={radius} rotation={planet.rotation} baseTexture={texture} explore={explore} />
             <mesh position={pos} onClick={click}>
                 <sphereGeometry args={[radius, 64, 64]} />
                 <meshBasicMaterial transparent opacity={0} depthWrite={false} />

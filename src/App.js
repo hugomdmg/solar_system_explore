@@ -1,3 +1,4 @@
+
 import { useState } from 'react';
 import { Canvas } from '@react-three/fiber';
 
@@ -6,6 +7,8 @@ import Scene from './scene/Scene';
 import FlightHUD from './scene/FlightHUD';
 
 export default function App() {
+    const [seaLevel, setSeaLevel] = useState(0);
+
     const [hud, setHud] = useState({
         telemetry: {
             reference: 'Sun',
@@ -19,13 +22,12 @@ export default function App() {
         },
         speed: 1,
         direction: 1,
-        paused: false
+        paused: false,
+        nearPlanet: false
     });
 
     return (
         <div className="App" style={styles.app}>
-            {/* <Menu /> */}
-
             <div style={styles.game}>
                 <Canvas
                     style={styles.canvas}
@@ -36,7 +38,10 @@ export default function App() {
                         far: 100
                     }}
                 >
-                    <Scene onHUDUpdate={setHud} />
+                    <Scene
+                        onHUDUpdate={setHud}
+                        seaLevel={seaLevel}
+                    />
                 </Canvas>
 
                 <FlightHUD
@@ -44,6 +49,10 @@ export default function App() {
                     speed={hud.speed}
                     direction={hud.direction}
                     paused={hud.paused}
+                    nearPlanet={hud.nearPlanet}
+                    seaLevel={seaLevel}
+                    onSeaLevelChange={setSeaLevel}
+                    setTimeWarp={hud.setTimeWarp}
                 />
             </div>
         </div>
