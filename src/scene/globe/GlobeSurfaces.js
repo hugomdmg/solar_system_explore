@@ -221,26 +221,32 @@ export const TerrainTile = memo(function TerrainTile({
 
         // La textura base proporciona el color; las formas del relieve
         // siguen determinadas por las elevaciones.
-        const sampled = sample?.(lon, lat);
-        if (sampled) {
-          colors[o] = sampled[0];
-          colors[o + 1] = sampled[1];
-          colors[o + 2] = sampled[2];
-        } else if (h < 1500) {
+        if (ocean[i]) {
+          colors[o] = OCEAN_COLOR.r;
+          colors[o + 1] = OCEAN_COLOR.g;
+          colors[o + 2] = OCEAN_COLOR.b;
+        } else {
+          const sampled = sample?.(lon, lat);
+          if (sampled) {
+            colors[o] = sampled[0];
+            colors[o + 1] = sampled[1];
+            colors[o + 2] = sampled[2];
+          } else if (h < 1500) {
           color.copy(low).lerp(high, Math.max(0, h) / 1500);
           colors[o] = color.r;
           colors[o + 1] = color.g;
           colors[o + 2] = color.b;
-        } else if (h < 3500) {
-          color.copy(high).lerp(snow, (h - 1500) / 2000);
-          colors[o] = color.r;
-          colors[o + 1] = color.g;
-          colors[o + 2] = color.b;
-        } else {
-          color.copy(snow);
-          colors[o] = color.r;
-          colors[o + 1] = color.g;
-          colors[o + 2] = color.b;
+          } else if (h < 3500) {
+            color.copy(high).lerp(snow, (h - 1500) / 2000);
+            colors[o] = color.r;
+            colors[o + 1] = color.g;
+            colors[o + 2] = color.b;
+          } else {
+            color.copy(snow);
+            colors[o] = color.r;
+            colors[o + 1] = color.g;
+            colors[o + 2] = color.b;
+          }
         }
       }
     }
@@ -251,15 +257,11 @@ export const TerrainTile = memo(function TerrainTile({
         const a = y * (width + 1) + x;
         const b = a + width + 1;
 
-        if (seaLevel > 0 && ocean[a] && ocean[b] && ocean[a + 1] && !land[a] && !land[b] && !land[a + 1]) {
-          indices.push(a, b, a + 1);
-        } else if (land[a] && land[b] && land[a + 1]) {
+        if (land[a] && land[b] && land[a + 1]) {
           indices.push(a, b, a + 1);
         }
 
-        if (seaLevel > 0 && ocean[b] && ocean[b + 1] && ocean[a + 1] && !land[b] && !land[b + 1] && !land[a + 1]) {
-          indices.push(b, b + 1, a + 1);
-        } else if (land[b] && land[b + 1] && land[a + 1]) {
+        if (land[b] && land[b + 1] && land[a + 1]) {
           indices.push(b, b + 1, a + 1);
         }
       }

@@ -5,10 +5,12 @@ import { OrbitControls, useTexture } from "@react-three/drei";
 import * as THREE from "three";
 
 import useTerrainTiles from "../../hooks/useTerrainTiles";
-import { PolarOceanTiles, TerrainTile } from "./GlobeSurfaces";
+import { TerrainTile } from "./GlobeSurfaces";
 import { getVisible, selectTiles } from "./globeUtils";
 
 const LOD_SWITCH = 4;
+const EARTH_RADIUS = 6355;
+const BASE_RADIUS = 1.00;
 function GlobeScene({
   globeGroupRef,
   embedded = false,
@@ -52,17 +54,30 @@ function GlobeScene({
     () => selectTiles(keys, loadedTiles),
     [keys, loadedTiles]
   );
+  const exaggeration = explore ? 0.015 : 0.08;
+  const oceanRadius =
+    BASE_RADIUS + (seaLevel / EARTH_RADIUS) * exaggeration;
+
   return (
     <> 
       <ambientLight intensity={0.18} />
       <directionalLight position={[5, 3, 5]} intensity={2.2} />
-      {seaLevel > 0 && (
-        <PolarOceanTiles
-          seaLevel={seaLevel}
-          explore={explore}
-          texture={texture}
+      <mesh receiveShadow={false} castShadow={false}>
+        <sphereGeometry
+          args={[oceanRadius, 360, 180, 0, Math.PI * 2, 0, Math.PI]}
         />
-      )}
+        <meshStandardMaterial
+          color="#0b5878"
+          roughness={1}
+          metalness={0}
+          map={null}
+          transparent={false}
+          opacity={1}
+          depthWrite
+          side={THREE.FrontSide}
+          envMap={null}
+        />
+      </mesh>
       {render.map(key => (
         <TerrainTile
           key={key}
