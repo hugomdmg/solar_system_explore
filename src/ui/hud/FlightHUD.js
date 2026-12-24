@@ -1,10 +1,6 @@
 
 import { useState } from 'react';
 import NavBall from './NavBall';
-import InstructionsPanel from './InstructionsPanel';
-import CelestialSelectorPanel from './CelestialSelectorPanel';
-
-const LEVELS = [1, 5, 10, 50, 100, 1000, 10000, 100000];
 
 const panel = {
     position: 'absolute',
@@ -31,22 +27,9 @@ const fmt = v => Number.isFinite(v)
 export default function FlightHUD({
     telemetry = {},
     speed = 1,
-    paused = false,
-    nearPlanet = false,
-    nearEarth = false,
-    onTimeWarpChange,
-    setTimeWarp,
-    seaLevel = 0,
-    onSeaLevelChange,
-    selected,
-    onSelected
+    paused = false
 }) {
     const [open, setOpen] = useState(true);
-
-    const change = onTimeWarpChange || setTimeWarp;
-    const max = nearPlanet ? 1000 : 100000;
-    const levels = LEVELS.filter(v => v <= max);
-    const index = levels.indexOf(Math.min(speed, max));
 
     const row = (name, value) => (
         <div style={{
@@ -66,70 +49,6 @@ export default function FlightHUD({
             zIndex: 10,
             pointerEvents: 'none'
         }}>
-            {/* TIME WARP */}
-            <div style={{
-                ...panel,
-                top: 16,
-                left: 16,
-                width: 270
-            }}>
-                <div style={{
-                    display: 'flex',
-                    justifyContent: 'space-between'
-                }}>
-                    TIME WARP
-                    <b>{Math.min(speed, max).toLocaleString()}x</b>
-                </div>
-
-                <div style={{
-                    display: 'flex',
-                    justifyContent: 'space-between',
-                    alignItems: 'center'
-                }}>
-                    <button
-                        style={{ ...btn, fontSize: 21 }}
-                        disabled={index <= 0}
-                        onClick={() => change?.(levels[index - 1])}
-                    >
-                        ‹
-                    </button>
-
-                    {LEVELS.map(v => (
-                        <button
-                            key={v}
-                            disabled={v > max}
-                            onClick={() => change?.(v)}
-                            style={{
-                                ...btn,
-                                fontSize: 9,
-                                padding: 4,
-                                opacity: v > max ? .2 : 1,
-                                color: v === speed ? 'white' : '#8fa6b9',
-                                background: v === speed
-                                    ? 'rgba(90,155,200,.35)'
-                                    : 'transparent'
-                            }}
-                        >
-                            {v >= 1000 ? `${v / 1000}k` : v}
-                        </button>
-                    ))}
-
-                    <button
-                        style={{ ...btn, fontSize: 21 }}
-                        disabled={index < 0 || index === levels.length - 1}
-                        onClick={() => change?.(levels[index + 1])}
-                    >
-                        ›
-                    </button>
-                </div>
-
-                {nearPlanet && (
-                    <small style={{ color: '#e6ad63' }}>
-                        PLANETARY PROXIMITY · MAX 1000x
-                    </small>
-                )}
-            </div>
-
             {/* FLIGHT INSTRUMENTS */}
             <div style={{
                 ...panel,
@@ -196,63 +115,6 @@ export default function FlightHUD({
                 </div>
             </div>
 
-            {/* SEA LEVEL */}
-            {nearEarth && <div style={{
-                ...panel,
-                bottom: 16,
-                left: '50%',
-                transform: 'translateX(-50%)',
-                width: 'min(360px, 85vw)',
-                boxSizing: 'border-box'
-            }}>
-                <div style={{
-                    display: 'flex',
-                    justifyContent: 'space-between',
-                    alignItems: 'center',
-                    marginBottom: 9
-                }}>
-                    <b style={{ color: '#6f91aa' }}>
-                        SEA LEVEL CONTROL
-                    </b>
-
-                    <b style={{ color: '#55b9e8' }}>
-                        {Number(seaLevel).toLocaleString('en-US')} m
-                    </b>
-                </div>
-
-                <input
-                    type="range"
-                    min="0"
-                    max="9000"
-                    step="10"
-                    value={seaLevel}
-                    onChange={e =>
-                        onSeaLevelChange?.(Number(e.target.value))
-                    }
-                    style={{
-                        width: '100%',
-                        accentColor: '#35aee8',
-                        cursor: 'pointer'
-                    }}
-                />
-
-                <div style={{
-                    display: 'flex',
-                    justifyContent: 'space-between',
-                    color: '#8198aa',
-                    fontSize: 9,
-                    marginTop: 5
-                }}>
-                    <span>0 m</span>
-                    <span>9.000 m</span>
-                </div>
-            </div>}
-
-            <InstructionsPanel />
-            <CelestialSelectorPanel
-                selected={selected}
-                onSelect={onSelected}
-            />
         </div>
     );
 }

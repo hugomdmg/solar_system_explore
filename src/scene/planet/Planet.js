@@ -70,7 +70,7 @@ export default function Planet({ scale, planet, render, onClick, explore = false
     };
 
     return <>
-        {visible && near && planet.atmosphere && (
+        {visible && near && planet.atmosphere && !(earth && globe) && (
             <Atmosphere position={pos} radius={radius} {...planet.atmosphere} />
         )}
 
@@ -84,6 +84,13 @@ export default function Planet({ scale, planet, render, onClick, explore = false
                 textureUrl={localImageUrl(planet.name)}
                 explore={explore}
             />
+            {planet.atmosphere && (
+                <Atmosphere
+                    position={pos}
+                    radius={radius}
+                    {...planet.atmosphere}
+                />
+            )}
             <mesh position={pos} onClick={click}>
                 <sphereGeometry args={[radius, 64, 64]} />
                 <meshBasicMaterial transparent opacity={0} depthWrite={false} />

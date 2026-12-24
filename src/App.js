@@ -4,11 +4,17 @@ import { Canvas } from '@react-three/fiber';
 
 import Scene from './scene/core/Scene';
 import FlightHUD from './ui/hud/FlightHUD';
+import InstructionsPanel from './ui/hud/InstructionsPanel';
+import CelestialSelectorPanel from './ui/hud/CelestialSelectorPanel';
+import TimeWarpPanel from './ui/hud/TimeWarpPanel';
+import SeaLevelPanel from './ui/hud/SeaLevelPanel';
 
 export default function App() {
     const [seaLevel, setSeaLevel] = useState(0);
     const [selected, setSelected] = useState('earth');
     const [selectionMode, setSelectionMode] = useState('initial');
+    const [shipStarted, setShipStarted] = useState(false);
+    const [timeWarp, setTimeWarp] = useState(1);
 
     const [hud, setHud] = useState({
         telemetry: {
@@ -48,6 +54,9 @@ export default function App() {
                         selected={selected}
                         onSelected={setSelected}
                         selectionMode={selectionMode}
+                        shipStarted={shipStarted}
+                        timeWarp={timeWarp}
+                        onTimeWarpChange={setTimeWarp}
                         onDirectSelected={bodyName => {
                             setSelected(bodyName);
                             setSelectionMode('direct');
@@ -55,18 +64,64 @@ export default function App() {
                     />
                 </Canvas>
 
-                <FlightHUD
-                    telemetry={hud.telemetry}
-                    speed={hud.speed}
-                    direction={hud.direction}
-                    paused={hud.paused}
+                {!shipStarted && (
+                    <button
+                        type="button"
+                        onClick={() => setShipStarted(true)}
+                        style={{
+                            position: 'absolute',
+                            left: 16,
+                            bottom: 28,
+                            zIndex: 10020,
+                            padding: '12px 18px',
+                            background: 'rgba(12,22,32,.98)',
+                            border: '1px solid #65bfff',
+                            borderRadius: 6,
+                            color: '#65bfff',
+                            fontFamily: 'monospace',
+                            fontSize: 12,
+                            fontWeight: 'bold',
+                            cursor: 'pointer'
+                        }}
+                    >
+                        START SHIP
+                    </button>
+                )}
+
+                {shipStarted && (
+                    <FlightHUD
+                        telemetry={hud.telemetry}
+                        speed={hud.speed}
+                        direction={hud.direction}
+                        paused={hud.paused}
+                        nearPlanet={hud.nearPlanet}
+                        nearEarth={hud.nearEarth}
+                        seaLevel={seaLevel}
+                        onSeaLevelChange={setSeaLevel}
+                        setTimeWarp={hud.setTimeWarp}
+                        selected={selected}
+                        onSelected={bodyName => {
+                            setSelected(bodyName);
+                            setSelectionMode('panel');
+                        }}
+                    />
+                )}
+
+                <TimeWarpPanel
+                    speed={timeWarp}
                     nearPlanet={hud.nearPlanet}
-                    nearEarth={hud.nearEarth}
-                    seaLevel={seaLevel}
-                    onSeaLevelChange={setSeaLevel}
-                    setTimeWarp={hud.setTimeWarp}
+                    shipStarted={shipStarted}
+                    onChange={setTimeWarp}
+                />
+                <SeaLevelPanel
+                    visible={hud.nearEarth}
+                    value={seaLevel}
+                    onChange={setSeaLevel}
+                />
+                <InstructionsPanel />
+                <CelestialSelectorPanel
                     selected={selected}
-                    onSelected={bodyName => {
+                    onSelect={bodyName => {
                         setSelected(bodyName);
                         setSelectionMode('panel');
                     }}

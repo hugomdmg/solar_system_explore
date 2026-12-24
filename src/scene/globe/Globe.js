@@ -5,11 +5,10 @@ import { OrbitControls, useTexture } from "@react-three/drei";
 import * as THREE from "three";
 
 import useTerrainTiles from "../../hooks/useTerrainTiles";
-import { TerrainTile, SeaSurface } from "./GlobeSurfaces";
+import { PolarOceanTiles, TerrainTile } from "./GlobeSurfaces";
 import { getVisible, selectTiles } from "./globeUtils";
 
 const LOD_SWITCH = 4;
-
 function GlobeScene({
   globeGroupRef,
   embedded = false,
@@ -53,18 +52,25 @@ function GlobeScene({
     () => selectTiles(keys, loadedTiles),
     [keys, loadedTiles]
   );
-
   return (
     <> 
       <ambientLight intensity={0.18} />
       <directionalLight position={[5, 3, 5]} intensity={2.2} />
-      <mesh>
-        <sphereGeometry args={[0.999, 180, 90]} />
-        <meshBasicMaterial map={texture} color="white" toneMapped={false} />
-      </mesh>
-      <SeaSurface seaLevel={seaLevel} explore={explore} />
+      {seaLevel > 0 && (
+        <PolarOceanTiles
+          seaLevel={seaLevel}
+          explore={explore}
+          texture={texture}
+        />
+      )}
       {render.map(key => (
-        <TerrainTile key={key} tile={loadedTiles[key]} explore={explore} seaLevel={seaLevel} />
+        <TerrainTile
+          key={key}
+          tile={loadedTiles[key]}
+          explore={explore}
+          seaLevel={seaLevel}
+          texture={texture}
+        />
       ))}
       {!embedded && (
         <OrbitControls enablePan={false} enableDamping dampingFactor={0.06} rotateSpeed={0.7} minDistance={1.3} maxDistance={6} />

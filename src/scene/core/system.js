@@ -178,8 +178,8 @@ export function telemetry(ship, bodies) {
 
     return {
         reference: reference.name,
-        velocity: speed * SCALE,
-        altitude: (d - reference.radius) * SCALE,
+        velocity: speed * SCALE / 1000,
+        altitude: (d - reference.radius) * SCALE / 1000,
         heading: (
             Math.atan2(tangent.x, tangent.z) * 180 / Math.PI + 360
         ) % 360,

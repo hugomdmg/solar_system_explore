@@ -8,7 +8,7 @@ import PlanetView from '../planet/PlanetView';
 import Gravity from '../../services/gravityService';
 import { createSystem, telemetry, dist, G } from './system';
 
-const WARP = [1, 5, 10, 50, 100, 1000, 10000, 100000];
+const WARP = [1, 5, 10, 50, 100, 1000, 10000, 100000, 1000000];
 
 export default function Scene({
     onHUDUpdate,
@@ -16,7 +16,10 @@ export default function Scene({
     selected = 'earth',
     onSelected,
     onDirectSelected,
-    selectionMode = 'initial'
+    selectionMode = 'initial',
+    shipStarted = false,
+    timeWarp = 1,
+    onTimeWarpChange
 }) {
     const { camera } = useThree();
 
@@ -49,6 +52,14 @@ export default function Scene({
     useEffect(() => {
         callback.current = onHUDUpdate;
     }, [onHUDUpdate]);
+
+    useEffect(() => {
+        setSpeed(timeWarp);
+    }, [timeWarp]);
+
+    useEffect(() => {
+        setExplore(Boolean(shipStarted));
+    }, [shipStarted]);
 
     useEffect(() => {
         bodiesRef.current = system.bodies;
@@ -94,6 +105,7 @@ export default function Scene({
         const key = e => {
             const k = e.key.toLowerCase();
 
+            if (!shipStarted) return;
             if (crashedRef.current) return;
 
             if (k === ' ') {
@@ -106,22 +118,28 @@ export default function Scene({
             }
 
             if (k === 'x') {
-                setSpeed(s =>
-                    WARP[Math.min(WARP.indexOf(s) + 1, 7)]
-                );
+                setSpeed(current => {
+                    const next = WARP[
+                        Math.min(WARP.indexOf(current) + 1, WARP.length - 1)
+                    ];
+                    onTimeWarpChange?.(next);
+                    return next;
+                });
             }
 
             if (k === 'z') {
-                setSpeed(s =>
-                    WARP[Math.max(WARP.indexOf(s) - 1, 0)]
-                );
+                setSpeed(current => {
+                    const next = WARP[Math.max(WARP.indexOf(current) - 1, 0)];
+                    onTimeWarpChange?.(next);
+                    return next;
+                });
             }
         };
 
         window.addEventListener('keydown', key);
 
         return () => window.removeEventListener('keydown', key);
-    }, []);
+    }, [shipStarted, onTimeWarpChange]);
 
     useEffect(() => () => {
         clearTimeout(crashTimer.current);
@@ -177,10 +195,9 @@ export default function Scene({
 
         near.current = close;
 
-        const currentSpeed = Math.min(
-            speed,
-            close ? 1000 : 100000
-        );
+        const currentSpeed = shipStarted
+            ? Math.min(speed, close ? 1000 : 100000)
+            : speed;
 
         if (!paused) {
             const dt = delta * currentSpeed;
@@ -229,26 +246,32 @@ export default function Scene({
                 paused,
                 nearPlanet: close,
                 nearEarth,
-                setTimeWarp: s => setSpeed(
-                    WARP.includes(s)
-                        ? Math.min(s, close ? 1000 : 100000)
-                        : 1
-                )
+                setTimeWarp: s => {
+                    const next = WARP.includes(s)
+                        ? (shipStarted
+                            ? Math.min(s, close ? 1000 : 100000)
+                            : s)
+                        : 1;
+                    onTimeWarpChange?.(next);
+                    setSpeed(next);
+                }
             });
         }
     });
 
     return (
         <>
-            <ShipController
-                key={id}
-                ship={ship}
-                bodies={bodies}
-                explore={explore}
-                paused={paused || crashed}
-                timeScale={speed}
-                onCrash={crash}
-            />
+            {shipStarted && (
+                <ShipController
+                    key={id}
+                    ship={ship}
+                    bodies={bodies}
+                    explore={explore}
+                    paused={paused || crashed}
+                    timeScale={speed}
+                    onCrash={crash}
+                />
+            )}
 
             {bodies.map(p => (
                 <PlanetView
