@@ -197,7 +197,7 @@ export function GlobeEmbedded({ position, radius, rotation = 0, baseTexture, tex
       drag.current.x = event.clientX;
       drag.current.y = event.clientY;
       groupRef.current.rotation.y += dx * 0.005;
-      groupRef.current.rotation.x -= dy * 0.005;
+      groupRef.current.rotation.x += dy * 0.005;
     };
     const pointerUp = () => { drag.current.active = false; };
     const contextMenu = event => event.preventDefault();
