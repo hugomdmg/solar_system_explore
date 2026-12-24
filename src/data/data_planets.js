@@ -69,7 +69,7 @@ const planets = [
     atmosphere: {
       color: '#d9b18b',
       intensity: 0.75,
-      thickness: 1.035,
+      thickness: 1.02,
       mie: 0.4
     }
   },
@@ -89,12 +89,7 @@ const planets = [
     position: { x: 2871000000000, y: 0, z: 0 },
     velocity: { vx: 0, vy: 0, vz: 0 },
     rotation: 0.0001,
-    atmosphere: {
-      color: '#83e6e9',
-      intensity: 1.0,
-      thickness: 1.045,
-      mie: 0.3
-    }
+    atmosphere: null
   },
   {
     name: 'neptune',
@@ -103,12 +98,7 @@ const planets = [
     position: { x: 4495000000000, y: 0, z: 0 },
     velocity: { vx: 0, vy: 0, vz: 0 },
     rotation: 0.00011,
-    atmosphere: {
-      color: '#397bff',
-      intensity: 1.1,
-      thickness: 1.045,
-      mie: 0.35
-    }
+    atmosphere: null
   },
   {
     name: 'pluto',
@@ -121,16 +111,20 @@ const planets = [
   },
 
   // Lunas
-  {
-    name: 'moon',
-    parent: 'earth',
-    radius: 1737400,
-    mass: 7.342e22,
-    position: { x: 149329000000, y: 0, z: 271000000 },
-    velocity: { vx: 0, vy: 0, vz: 0 },
-    rotation: 0.0000027,
-    atmosphere: null
+{
+  name: 'moon',
+  parent: 'earth',
+  radius: 1737400,
+  mass: 7.342e22,
+  position: {
+    x: 149984400000,
+    y: 0,
+    z: 6000000
   },
+  velocity: { vx: 0, vy: 0, vz: 0 },
+  rotation: 0.0000027,
+  atmosphere: null
+},
   {
     name: 'io',
     parent: 'jupiter',
@@ -149,6 +143,41 @@ const planets = [
     position: { x: 778026000000, y: 0, z: 474000000 },
     velocity: { vx: 0, vy: 0, vz: 0 },
     rotation: 0.000032,
+    atmosphere: null
+  },
+    {
+    name: 'ganymede',
+    parent: 'jupiter',
+    radius: 2634100,
+    mass: 1.4819e23,
+    position: { x: 778500000000, y: 0, z: 1070400000 },
+    velocity: { vx: 0, vy: 0, vz: 0 },
+    rotation: 0.0000249,
+    atmosphere: {
+      color: '#b8aaa0',
+      intensity: 0.12,
+      thickness: 1.002,
+      mie: 0.02
+    }
+  },
+  {
+    name: 'callisto',
+    parent: 'jupiter',
+    radius: 2410300,
+    mass: 1.0759e23,
+    position: { x: 778500000000, y: 0, z: 1882700000 },
+    velocity: { vx: 0, vy: 0, vz: 0 },
+    rotation: 0.0000153,
+    atmosphere: null
+  },
+  {
+    name: 'enceladus',
+    parent: 'saturn',
+    radius: 252100,
+    mass: 1.0802e20,
+    position: { x: 1434000000000, y: 0, z: 237950000 },
+    velocity: { vx: 0, vy: 0, vz: 0 },
+    rotation: 0.000053,
     atmosphere: null
   },
   {
