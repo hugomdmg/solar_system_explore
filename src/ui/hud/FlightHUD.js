@@ -27,7 +27,8 @@ const fmt = v => Number.isFinite(v)
 export default function FlightHUD({
     telemetry = {},
     speed = 1,
-    paused = false
+    paused = false,
+    onStop
 }) {
     const [open, setOpen] = useState(true);
 
@@ -97,6 +98,26 @@ export default function FlightHUD({
                             {paused ? 'PAUSED' : 'ACTIVE'}
                         </span>
                     )}
+
+                    <button
+                        type="button"
+                        onClick={onStop}
+                        style={{
+                            width: '100%',
+                            marginTop: 6,
+                            padding: '7px 8px',
+                            background: 'rgba(120,30,30,.25)',
+                            border: '1px solid #a54',
+                            borderRadius: 4,
+                            color: '#ff7777',
+                            fontFamily: 'monospace',
+                            fontSize: 10,
+                            fontWeight: 'bold',
+                            cursor: 'pointer'
+                        }}
+                    >
+                        STOP SHIP
+                    </button>
 
                     <p style={{
                         color: '#6f91aa',

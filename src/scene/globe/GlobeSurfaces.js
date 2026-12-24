@@ -296,11 +296,13 @@ export const TerrainTile = memo(function TerrainTile({
   if (!geometry.getIndex()?.count) return null;
 
   return (
-    <mesh geometry={geometry}>
+    <mesh geometry={geometry} castShadow={false} receiveShadow={false}>
       <meshStandardMaterial
         vertexColors
         side={THREE.DoubleSide}
         roughness={1}
+        metalness={0}
+        envMap={null}
       />
     </mesh>
   );

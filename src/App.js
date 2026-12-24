@@ -94,6 +94,7 @@ export default function App() {
                         speed={hud.speed}
                         direction={hud.direction}
                         paused={hud.paused}
+                        onStop={() => setShipStarted(false)}
                         nearPlanet={hud.nearPlanet}
                         nearEarth={hud.nearEarth}
                         seaLevel={seaLevel}
