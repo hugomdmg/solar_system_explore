@@ -2,13 +2,18 @@
 import { useEffect, useRef, useState } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import { OrbitControls, Environment } from '@react-three/drei';
+import * as THREE from 'three';
 
 import ShipController from '../ship/ShipController';
 import PlanetView from '../planet/PlanetView';
 import Gravity from '../../services/gravityService';
-import { createSystem, telemetry, dist, G } from './system';
+import { createSystem, telemetry, dist, G, SCALE } from './system';
 
 const WARP = [0, 1, 5, 10, 50, 100, 1000, 10000, 100000, 1000000];
+
+const MIN_ALTITUDE_KM = 10;
+const ZOOM_BRAKING_KM = 30;
+const EARTH_SURFACE_FACTOR = 1.001;
 
 export default function Scene({
     onHUDUpdate,
@@ -21,7 +26,7 @@ export default function Scene({
     timeWarp = 1,
     onTimeWarpChange
 }) {
-    const { camera } = useThree();
+    const { camera, gl } = useThree();
 
     const [run, setRun] = useState(() => ({
         system: createSystem(),
@@ -76,14 +81,21 @@ export default function Scene({
         setCrashed(false);
     }, [system]);
 
+    // Colocar la cámara al seleccionar un cuerpo.
     useEffect(() => {
-        const targetBody = system.bodies.find(body => body.name === selected);
+        const targetBody = system.bodies.find(
+            body => body.name === selected
+        );
+
         if (!targetBody) return;
 
         const target = targetBody.position;
 
         if (selectionMode !== 'direct') {
-            const distance = Math.max(targetBody.radius * 5, 1e-5);
+            const distance = Math.max(
+                targetBody.radius * 5,
+                1e-5
+            );
 
             camera.position.set(
                 target.x,
@@ -92,7 +104,11 @@ export default function Scene({
             );
         }
 
-        camera.lookAt(target.x, target.y, target.z);
+        camera.lookAt(
+            target.x,
+            target.y,
+            target.z
+        );
 
         if (controls.current) {
             controls.current.target.set(
@@ -100,9 +116,64 @@ export default function Scene({
                 target.y,
                 target.z
             );
+
             controls.current.update();
         }
     }, [camera, system, selected, selectionMode]);
+
+    // Ajustar el zoom antes de que OrbitControls
+    // procese cada movimiento de la rueda.
+    useEffect(() => {
+        const handleWheel = () => {
+            if (!controls.current || explore || crashed) return;
+
+            const body = bodiesRef.current.find(
+                b => b.name === selected
+            );
+
+            if (!body) return;
+
+            const surfaceFactor = body.name === 'earth'
+                ? EARTH_SURFACE_FACTOR
+                : 1;
+
+            const surfaceRadius = body.radius * surfaceFactor;
+
+            const minimumAltitude =
+                MIN_ALTITUDE_KM * 1000 / SCALE;
+
+            const minimumDistance =
+                surfaceRadius + minimumAltitude;
+
+            const target = controls.current.target;
+
+            const distance = camera.position.distanceTo(target);
+
+            const altitudeKm = Math.max(
+                0,
+                (distance - surfaceRadius) * SCALE / 1000
+            );
+
+            controls.current.zoomSpeed = THREE.MathUtils.clamp(
+                1 - Math.exp(-altitudeKm / ZOOM_BRAKING_KM),
+                0,
+                1
+            );
+
+            controls.current.minDistance = minimumDistance;
+        };
+
+        const element = gl.domElement;
+
+        element.addEventListener('wheel', handleWheel, {
+            capture: true,
+            passive: true
+        });
+
+        return () => {
+            element.removeEventListener('wheel', handleWheel, true);
+        };
+    }, [camera, gl, selected, explore, crashed]);
 
     useEffect(() => {
         const key = e => {
@@ -194,7 +265,9 @@ export default function Scene({
             : Infinity;
 
         const nearEarth = earth
-            ? earthDistance < earth.radius * (nearEarthRef.current ? 14 : 10)
+            ? earthDistance < earth.radius * (
+                nearEarthRef.current ? 14 : 10
+            )
             : false;
 
         nearEarthRef.current = nearEarth;
@@ -247,16 +320,17 @@ export default function Scene({
             setBodies(next);
         }
 
+        // Mantener el target en el cuerpo seleccionado.
         if (!explore && controls.current) {
-            const target = bodiesRef.current.find(
+            const targetBody = bodiesRef.current.find(
                 b => b.name === selected
             );
 
-            if (target) {
+            if (targetBody) {
                 controls.current.target.set(
-                    target.position.x,
-                    target.position.y,
-                    target.position.z
+                    targetBody.position.x,
+                    targetBody.position.y,
+                    targetBody.position.z
                 );
             }
         }
@@ -351,7 +425,8 @@ export default function Scene({
                 ref={controls}
                 enabled={!explore && !crashed}
                 maxDistance={50}
-                minDistance={.00001}
+                minDistance={0.00001}
+                zoomSpeed={1}
             />
         </>
     );

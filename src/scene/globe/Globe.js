@@ -1,4 +1,3 @@
-
 import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { OrbitControls, useTexture } from "@react-three/drei";
@@ -8,17 +7,23 @@ import useTerrainTiles from "../../hooks/useTerrainTiles";
 import { TerrainTile } from "./GlobeSurfaces";
 import { getVisible, selectTiles } from "./globeUtils";
 
-const MAX_VISIBLE_TILES = {
-  1: 120,
-  2: 100,
-  3: 80,
-  4: 60,
-  5: 36,
-  6: 24,
-};
-
-const EARTH_RADIUS = 6355;
+const EARTH_RADIUS_KM = 6371;
 const BASE_RADIUS = 1.00;
+
+const SURFACE_RADIUS = 1.001;
+const MIN_ALTITUDE_KM = 10;
+const ZOOM_BRAKING_KM = 30;
+
+const MIN_CAMERA_DISTANCE =
+  SURFACE_RADIUS + MIN_ALTITUDE_KM / EARTH_RADIUS_KM;
+
+const MAX_DISTANCE = 6;
+
+function getZoomSpeed(altitudeKm) {
+  const altitude = Math.max(0, altitudeKm);
+
+  return 1 - Math.exp(-altitude / ZOOM_BRAKING_KM);
+}
 
 function getLODLevel(distance) {
   if (distance > 4) return 1;
@@ -35,9 +40,9 @@ function GlobeScene({
   textureUrl,
   explore = false,
   seaLevel = 0,
-  orbitTarget,
 }) {
   const [keys, setKeys] = useState([]);
+
   const previous = useRef(null);
   const lastUpdate = useRef(0);
 
@@ -52,6 +57,7 @@ function GlobeScene({
   });
 
   const { loadedTiles } = useTerrainTiles(keys);
+
   const { camera, gl } = useThree();
 
   const texture = useTexture(textureUrl || "/earth.jpg");
@@ -59,7 +65,7 @@ function GlobeScene({
   texture.colorSpace = THREE.SRGBColorSpace;
   texture.needsUpdate = true;
 
-  // Control de cámara embebida.
+  // Control de cámara embebida con botón central.
   useEffect(() => {
     if (!embedded) return;
 
@@ -126,39 +132,46 @@ function GlobeScene({
     };
   }, [embedded, gl, camera]);
 
-  // Zoom progresivo: más lento cuanto más cerca de la superficie.
-  useFrame(() => {
-    const controls = controlsRef.current;
-    if (!controls) return;
-
-    const distance = controls.object.position.distanceTo(
-      controls.target
-    );
-
-    const factor = THREE.MathUtils.clamp(
-      (distance - 1.3) / (6 - 1.3),
-      0,
-      1
-    );
-
-    controls.zoomSpeed = 0.08 + factor * 0.92;
-  });
-
-  // Actualización de teselas según la posición de la cámara.
-  useFrame(({ camera, clock }) => {
+  // Actualización de teselas y frenado del zoom independiente.
+  useFrame(({ camera: frameCamera, clock }) => {
     const globe = globeGroupRef?.current;
 
-    if (!globe || clock.elapsedTime - lastUpdate.current < 0.15) {
-      return;
-    }
+    if (!globe) return;
 
     globe.updateWorldMatrix(true, false);
 
-    const cameraWorldPosition = camera.getWorldPosition(
+    // Este OrbitControls solo existe en el globo independiente.
+    if (!embedded && controlsRef.current) {
+      const cameraWorldPosition = frameCamera.getWorldPosition(
+        new THREE.Vector3()
+      );
+
+      const globeCenter = globe.getWorldPosition(
+        new THREE.Vector3()
+      );
+
+      const distanceToCenter =
+        cameraWorldPosition.distanceTo(globeCenter);
+
+      const altitudeKm = Math.max(
+        0,
+        (distanceToCenter - SURFACE_RADIUS) * EARTH_RADIUS_KM
+      );
+
+      controlsRef.current.zoomSpeed = getZoomSpeed(altitudeKm);
+    }
+
+    if (clock.elapsedTime - lastUpdate.current < 0.15) {
+      return;
+    }
+
+    const cameraWorldPosition = frameCamera.getWorldPosition(
       new THREE.Vector3()
     );
 
-    const localCamera = globe.worldToLocal(cameraWorldPosition);
+    const localCamera = globe.worldToLocal(
+      cameraWorldPosition.clone()
+    );
 
     const distance = localCamera.length();
     const level = getLODLevel(distance);
@@ -183,7 +196,7 @@ function GlobeScene({
       direction: direction.clone(),
     };
 
-    const visible = getVisible(camera, globe, level);
+    const visible = getVisible(frameCamera, globe, level);
 
     setKeys((oldKeys) => {
       const oldSet = new Set(oldKeys);
@@ -207,7 +220,7 @@ function GlobeScene({
   const exaggeration = explore ? 0.0002 : 0.002;
 
   const oceanRadius =
-    BASE_RADIUS + (seaLevel / EARTH_RADIUS) * exaggeration;
+    BASE_RADIUS + (seaLevel / EARTH_RADIUS_KM) * exaggeration;
 
   return (
     <>
@@ -253,8 +266,9 @@ function GlobeScene({
           enableDamping
           dampingFactor={0.06}
           rotateSpeed={0.7}
-          minDistance={1.3}
-          maxDistance={6}
+          minDistance={MIN_CAMERA_DISTANCE}
+          maxDistance={MAX_DISTANCE}
+          zoomSpeed={1}
         />
       )}
     </>
@@ -284,7 +298,7 @@ export default function Globe({
           <group ref={groupRef}>
             <GlobeScene
               globeGroupRef={groupRef}
-              textureUrl={textureUrl || "/earth.jpg"}
+              textureUrl={textureUrl}
               explore={explore}
               seaLevel={seaLevel}
             />
@@ -391,7 +405,6 @@ export function GlobeEmbedded({
           textureUrl={textureUrl || "/earth.jpg"}
           explore={explore}
           seaLevel={seaLevel}
-          orbitTarget={position}
         />
       </Suspense>
     </group>

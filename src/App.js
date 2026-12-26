@@ -44,7 +44,7 @@ export default function App() {
                     camera={{
                         position: [0.5, 0.5, 0],
                         fov: 30,
-                        near: 0.00001,
+                        near: 0.000000001,
                         far: 100
                     }}
                 >
