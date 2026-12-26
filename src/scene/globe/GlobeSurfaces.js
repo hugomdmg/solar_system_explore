@@ -5,18 +5,21 @@ import * as THREE from 'three';
 const EARTH_RADIUS = 6355;
 const SURFACE_OFFSET = 0.00005;
 
+
 const samplerCache = new WeakMap();
 
 function textureSampler(texture) {
   if (!texture) return null;
   if (samplerCache.has(texture)) return samplerCache.get(texture);
 
-  const image = texture?.image;
+  const image = texture.image;
   if (!image?.width || !image?.height) return null;
 
   const canvas = document.createElement("canvas");
-  canvas.width = 1024;
-  canvas.height = 512;
+
+  // Conservamos la resolución original.
+  canvas.width = image.width;
+  canvas.height = image.height;
 
   const context = canvas.getContext("2d", {
     willReadFrequently: true
@@ -25,7 +28,9 @@ function textureSampler(texture) {
   if (!context) return null;
 
   try {
-    context.drawImage(image, 0, 0, canvas.width, canvas.height);
+    // No reducimos ni ampliamos la imagen.
+    context.drawImage(image, 0, 0);
+
     const pixels = context.getImageData(
       0, 0, canvas.width, canvas.height
     ).data;
@@ -62,7 +67,9 @@ function textureSampler(texture) {
 
     samplerCache.set(texture, sampler);
     return sampler;
-  } catch {
+
+  } catch (error) {
+    console.error("Error leyendo la textura:", error);
     return null;
   }
 }
