@@ -8,9 +8,27 @@ import useTerrainTiles from "../../hooks/useTerrainTiles";
 import { TerrainTile } from "./GlobeSurfaces";
 import { getVisible, selectTiles } from "./globeUtils";
 
-const LOD_SWITCH = 4;
+const MAX_VISIBLE_TILES = {
+  1: 120,
+  2: 100,
+  3: 80,
+  4: 60,
+  5: 36,
+  6: 24,
+};
+
 const EARTH_RADIUS = 6355;
 const BASE_RADIUS = 1.00;
+
+function getLODLevel(distance) {
+  if (distance > 4) return 1;
+  if (distance > 3) return 2;
+  if (distance > 2.4) return 3;
+  if (distance > 1.9) return 4;
+  if (distance > 1.55) return 5;
+  return 6;
+}
+
 function GlobeScene({
   globeGroupRef,
   embedded = false,
@@ -22,38 +40,58 @@ function GlobeScene({
   const [keys, setKeys] = useState([]);
   const previous = useRef(null);
   const lastUpdate = useRef(0);
-  const cameraLook = useRef({ active: false, x: 0, y: 0, yaw: 0, pitch: 0 });
+
+  const controlsRef = useRef(null);
+
+  const cameraLook = useRef({
+    active: false,
+    x: 0,
+    y: 0,
+    yaw: 0,
+    pitch: 0,
+  });
+
   const { loadedTiles } = useTerrainTiles(keys);
   const { camera, gl } = useThree();
+
   const texture = useTexture(textureUrl || "/earth.jpg");
+
   texture.colorSpace = THREE.SRGBColorSpace;
   texture.needsUpdate = true;
 
+  // Control de cámara embebida.
   useEffect(() => {
     if (!embedded) return;
 
     const canvas = gl.domElement;
-    const down = event => {
+
+    const down = (event) => {
       if (event.button !== 1) return;
+
       event.preventDefault();
+
       cameraLook.current.active = true;
       cameraLook.current.x = event.clientX;
       cameraLook.current.y = event.clientY;
       cameraLook.current.yaw = camera.rotation.y;
       cameraLook.current.pitch = camera.rotation.x;
     };
-    const move = event => {
+
+    const move = (event) => {
       if (!cameraLook.current.active) return;
 
       cameraLook.current.yaw -=
         (event.clientX - cameraLook.current.x) * 0.004;
+
       cameraLook.current.pitch -=
         (event.clientY - cameraLook.current.y) * 0.004;
+
       cameraLook.current.pitch = THREE.MathUtils.clamp(
         cameraLook.current.pitch,
         -Math.PI / 2 + 0.02,
         Math.PI / 2 - 0.02
       );
+
       cameraLook.current.x = event.clientX;
       cameraLook.current.y = event.clientY;
 
@@ -66,10 +104,14 @@ function GlobeScene({
         )
       );
     };
-    const up = event => {
-      if (event.button === 1) cameraLook.current.active = false;
+
+    const up = (event) => {
+      if (event.button === 1) {
+        cameraLook.current.active = false;
+      }
     };
-    const contextMenu = event => event.preventDefault();
+
+    const contextMenu = (event) => event.preventDefault();
 
     canvas.addEventListener("pointerdown", down);
     window.addEventListener("pointermove", move);
@@ -84,26 +126,75 @@ function GlobeScene({
     };
   }, [embedded, gl, camera]);
 
+  // Zoom progresivo: más lento cuanto más cerca de la superficie.
+  useFrame(() => {
+    const controls = controlsRef.current;
+    if (!controls) return;
+
+    const distance = controls.object.position.distanceTo(
+      controls.target
+    );
+
+    const factor = THREE.MathUtils.clamp(
+      (distance - 1.3) / (6 - 1.3),
+      0,
+      1
+    );
+
+    controls.zoomSpeed = 0.08 + factor * 0.92;
+  });
+
+  // Actualización de teselas según la posición de la cámara.
   useFrame(({ camera, clock }) => {
     const globe = globeGroupRef?.current;
-    if (!globe || clock.elapsedTime - lastUpdate.current < 0.15) return;
+
+    if (!globe || clock.elapsedTime - lastUpdate.current < 0.15) {
+      return;
+    }
 
     globe.updateWorldMatrix(true, false);
-    const localCamera = globe.worldToLocal(camera.getWorldPosition(new THREE.Vector3()));
+
+    const cameraWorldPosition = camera.getWorldPosition(
+      new THREE.Vector3()
+    );
+
+    const localCamera = globe.worldToLocal(cameraWorldPosition);
+
     const distance = localCamera.length();
-    const level = distance > LOD_SWITCH ? 1 : 2;
+    const level = getLODLevel(distance);
+
     const direction = localCamera.normalize();
     const old = previous.current;
 
-    if (old && old.level === level && Math.abs(old.distance - distance) < 0.12 && old.direction.dot(direction) > 0.975) return;
+    if (
+      old &&
+      old.level === level &&
+      Math.abs(old.distance - distance) < 0.12 &&
+      old.direction.dot(direction) > 0.975
+    ) {
+      return;
+    }
 
     lastUpdate.current = clock.elapsedTime;
-    previous.current = { level, distance, direction };
+
+    previous.current = {
+      level,
+      distance,
+      direction: direction.clone(),
+    };
+
     const visible = getVisible(camera, globe, level);
 
-    setKeys(oldKeys => {
+    setKeys((oldKeys) => {
       const oldSet = new Set(oldKeys);
-      if (oldKeys.length === visible.length && visible.every(key => oldSet.has(key))) return oldKeys;
+
+      if (
+        oldKeys.length === visible.length &&
+        visible.every((key) => oldSet.has(key))
+      ) {
+        return oldKeys;
+      }
+
       return visible;
     });
   });
@@ -112,16 +203,27 @@ function GlobeScene({
     () => selectTiles(keys, loadedTiles),
     [keys, loadedTiles]
   );
-  const exaggeration = explore ? 0.015 : 0.08;
+
+  const exaggeration = explore ? 0.0002 : 0.002;
+
   const oceanRadius =
     BASE_RADIUS + (seaLevel / EARTH_RADIUS) * exaggeration;
 
   return (
-    <> 
+    <>
       <mesh receiveShadow={false} castShadow={false}>
         <sphereGeometry
-          args={[oceanRadius, 360, 180, 0, Math.PI * 2, 0, Math.PI]}
+          args={[
+            oceanRadius,
+            360,
+            180,
+            0,
+            Math.PI * 2,
+            0,
+            Math.PI,
+          ]}
         />
+
         <meshStandardMaterial
           color="#0b5878"
           roughness={1}
@@ -133,7 +235,8 @@ function GlobeScene({
           side={THREE.FrontSide}
         />
       </mesh>
-      {render.map(key => (
+
+      {render.map((key) => (
         <TerrainTile
           key={key}
           tile={loadedTiles[key]}
@@ -142,8 +245,10 @@ function GlobeScene({
           texture={texture}
         />
       ))}
+
       {!embedded && (
         <OrbitControls
+          ref={controlsRef}
           enablePan={false}
           enableDamping
           dampingFactor={0.06}
@@ -156,16 +261,33 @@ function GlobeScene({
   );
 }
 
-export default function Globe({ seaLevel = 0, baseTexture, explore = false }) {
+// Globo principal.
+export default function Globe({
+  seaLevel = 0,
+  baseTexture,
+  explore = false,
+}) {
   const groupRef = useRef();
+
   const textureUrl = "/earth.jpg";
 
   return (
-    <div style={{ position: 'relative', width: '100%', height: '100%' }}>
+    <div
+      style={{
+        position: "relative",
+        width: "100%",
+        height: "100%",
+      }}
+    >
       <Canvas>
         <Suspense fallback={null}>
           <group ref={groupRef}>
-            <GlobeScene globeGroupRef={groupRef} textureUrl={textureUrl || "/earth.jpg"} explore={explore} seaLevel={seaLevel} />
+            <GlobeScene
+              globeGroupRef={groupRef}
+              textureUrl={textureUrl || "/earth.jpg"}
+              explore={explore}
+              seaLevel={seaLevel}
+            />
           </group>
         </Suspense>
       </Canvas>
@@ -173,39 +295,81 @@ export default function Globe({ seaLevel = 0, baseTexture, explore = false }) {
   );
 }
 
-export function GlobeEmbedded({ position, radius, rotation = 0, baseTexture, textureUrl, explore = false, seaLevel = 0 }) {
+// Globo integrado o embebido.
+export function GlobeEmbedded({
+  position,
+  radius,
+  rotation = 0,
+  baseTexture,
+  textureUrl,
+  explore = false,
+  seaLevel = 0,
+  paused = false,
+  timeScale = 1,
+}) {
   const groupRef = useRef();
-  const drag = useRef({ active: false, x: 0, y: 0 });
+
+  const drag = useRef({
+    active: false,
+    x: 0,
+    y: 0,
+  });
+
   const { gl } = useThree();
 
-  useFrame(() => {
-    if (groupRef.current && rotation && !drag.current.active && !explore) {
-      groupRef.current.rotation.y += rotation;
+  // Rotación automática sincronizada con el tiempo de simulación.
+  useFrame((_, delta) => {
+    if (
+      groupRef.current &&
+      !paused &&
+      timeScale > 0 &&
+      rotation &&
+      !drag.current.active &&
+      !explore
+    ) {
+      groupRef.current.rotation.y +=
+        rotation * delta * 60 * timeScale;
     }
   });
 
+  // Arrastre con botón derecho.
   useEffect(() => {
     const canvas = gl.domElement;
-    const pointerDown = event => {
+
+    const pointerDown = (event) => {
       if (event.button !== 2 || explore) return;
-      drag.current = { active: true, x: event.clientX, y: event.clientY };
+
+      drag.current = {
+        active: true,
+        x: event.clientX,
+        y: event.clientY,
+      };
     };
-    const pointerMove = event => {
+
+    const pointerMove = (event) => {
       if (!drag.current.active || !groupRef.current) return;
+
       const dx = event.clientX - drag.current.x;
       const dy = event.clientY - drag.current.y;
+
       drag.current.x = event.clientX;
       drag.current.y = event.clientY;
+
       groupRef.current.rotation.y += dx * 0.005;
       groupRef.current.rotation.x += dy * 0.005;
     };
-    const pointerUp = () => { drag.current.active = false; };
-    const contextMenu = event => event.preventDefault();
+
+    const pointerUp = () => {
+      drag.current.active = false;
+    };
+
+    const contextMenu = (event) => event.preventDefault();
 
     canvas.addEventListener("pointerdown", pointerDown);
     window.addEventListener("pointermove", pointerMove);
     window.addEventListener("pointerup", pointerUp);
     canvas.addEventListener("contextmenu", contextMenu);
+
     return () => {
       canvas.removeEventListener("pointerdown", pointerDown);
       window.removeEventListener("pointermove", pointerMove);
@@ -215,7 +379,11 @@ export function GlobeEmbedded({ position, radius, rotation = 0, baseTexture, tex
   }, [gl, explore]);
 
   return (
-    <group ref={groupRef} position={position} scale={radius}>
+    <group
+      ref={groupRef}
+      position={position}
+      scale={radius}
+    >
       <Suspense fallback={null}>
         <GlobeScene
           globeGroupRef={groupRef}

@@ -1,6 +1,7 @@
+
 import { useState } from 'react';
 
-const LEVELS = [1, 5, 10, 50, 100, 1000, 10000, 100000, 1000000];
+const LEVELS = [0, 1, 5, 10, 50, 100, 1000, 10000, 100000, 1000000];
 
 const panel = {
     position: 'absolute',
@@ -23,13 +24,16 @@ export default function TimeWarpPanel({
     onChange
 }) {
     const [open, setOpen] = useState(true);
+
     const max = shipStarted && nearPlanet
         ? 1000
         : shipStarted
             ? 100000
             : 1000000;
-    const levels = LEVELS.filter(level => level <= max);
-    const index = levels.indexOf(Math.min(speed, max));
+
+    const levels = LEVELS.filter(level => level === 0 || level <= max);
+    const currentSpeed = speed === 0 ? 0 : Math.min(speed, max);
+    const index = levels.indexOf(currentSpeed);
 
     return (
         <div style={panel}>
@@ -39,51 +43,86 @@ export default function TimeWarpPanel({
                     <button
                         type="button"
                         onClick={() => setOpen(value => !value)}
-                        style={{ marginLeft: 8, background: 'transparent', border: 0, color: '#65bfff', cursor: 'pointer' }}
+                        style={{
+                            marginLeft: 8,
+                            background: 'transparent',
+                            border: 0,
+                            color: '#65bfff',
+                            cursor: 'pointer'
+                        }}
                     >
                         {open ? '−' : '+'}
                     </button>
                 </span>
-                <b>{Math.min(speed, max).toLocaleString()}x</b>
+
+                <b style={{ color: speed === 0 ? '#ffbf69' : '#d8e5ef' }}>
+                    {speed === 0 ? 'PAUSED' : `${currentSpeed.toLocaleString()}x`}
+                </b>
             </div>
+
             {open && (
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                <div style={{
+                    display: 'flex',
+                    justifyContent: 'space-between',
+                    alignItems: 'center'
+                }}>
                     <button
                         type="button"
                         disabled={index <= 0}
                         onClick={() => onChange?.(levels[index - 1])}
-                        style={{ background: 'transparent', border: 0, color: '#b8cbd9', fontSize: 21, cursor: 'pointer' }}
+                        style={{
+                            background: 'transparent',
+                            border: 0,
+                            color: '#b8cbd9',
+                            fontSize: 21,
+                            cursor: 'pointer'
+                        }}
                     >
                         ‹
                     </button>
-                    {LEVELS.map(level => (
+
+                    {levels.map(level => (
                         <button
                             key={level}
                             type="button"
-                            disabled={level > max}
                             onClick={() => onChange?.(level)}
                             style={{
-                                background: level === speed ? 'rgba(90,155,200,.35)' : 'transparent',
+                                background: level === speed
+                                    ? 'rgba(90,155,200,.35)'
+                                    : 'transparent',
                                 border: 0,
-                                color: level === speed ? 'white' : '#8fa6b9',
-                                opacity: level > max ? .2 : 1,
+                                color: level === speed
+                                    ? 'white'
+                                    : level === 0
+                                        ? '#ffbf69'
+                                        : '#8fa6b9',
+                                fontWeight: level === 0 ? 'bold' : 'normal',
                                 fontSize: 9,
                                 padding: 4,
                                 cursor: 'pointer'
                             }}
                         >
-                            {level >= 1000000
-                                ? `${level / 1000000}m`
-                                : level >= 1000
-                                    ? `${level / 1000}k`
-                                    : level}
+                            {level === 0
+                                ? '0'
+                                : level >= 1000000
+                                    ? `${level / 1000000}m`
+                                    : level >= 1000
+                                        ? `${level / 1000}k`
+                                        : level}
                         </button>
                     ))}
+
                     <button
                         type="button"
                         disabled={index < 0 || index === levels.length - 1}
                         onClick={() => onChange?.(levels[index + 1])}
-                        style={{ background: 'transparent', border: 0, color: '#b8cbd9', fontSize: 21, cursor: 'pointer' }}
+                        style={{
+                            background: 'transparent',
+                            border: 0,
+                            color: '#b8cbd9',
+                            fontSize: 21,
+                            cursor: 'pointer'
+                        }}
                     >
                         ›
                     </button>

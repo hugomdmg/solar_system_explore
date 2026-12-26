@@ -8,7 +8,7 @@ import PlanetView from '../planet/PlanetView';
 import Gravity from '../../services/gravityService';
 import { createSystem, telemetry, dist, G } from './system';
 
-const WARP = [1, 5, 10, 50, 100, 1000, 10000, 100000, 1000000];
+const WARP = [0, 1, 5, 10, 50, 100, 1000, 10000, 100000, 1000000];
 
 export default function Scene({
     onHUDUpdate,
@@ -81,14 +81,17 @@ export default function Scene({
         if (!targetBody) return;
 
         const target = targetBody.position;
+
         if (selectionMode !== 'direct') {
             const distance = Math.max(targetBody.radius * 5, 1e-5);
+
             camera.position.set(
                 target.x,
                 target.y,
                 target.z + distance
             );
         }
+
         camera.lookAt(target.x, target.y, target.z);
 
         if (controls.current) {
@@ -119,9 +122,11 @@ export default function Scene({
 
             if (k === 'x') {
                 setSpeed(current => {
+                    const index = WARP.indexOf(current);
                     const next = WARP[
-                        Math.min(WARP.indexOf(current) + 1, WARP.length - 1)
+                        Math.min(index + 1, WARP.length - 1)
                     ];
+
                     onTimeWarpChange?.(next);
                     return next;
                 });
@@ -129,7 +134,11 @@ export default function Scene({
 
             if (k === 'z') {
                 setSpeed(current => {
-                    const next = WARP[Math.max(WARP.indexOf(current) - 1, 0)];
+                    const index = WARP.indexOf(current);
+                    const next = WARP[
+                        Math.max(index - 1, 0)
+                    ];
+
                     onTimeWarpChange?.(next);
                     return next;
                 });
@@ -167,6 +176,7 @@ export default function Scene({
         const nearAny = bodiesRef.current.some(body => {
             const distance = dist(camera.position, body.position);
             const threshold = nearAnyRef.current ? 14 : 10;
+
             return distance < body.radius * threshold;
         });
 
@@ -175,13 +185,18 @@ export default function Scene({
             setNearAnyBody(nearAny);
         }
 
-        const earth = bodiesRef.current.find(body => body.name === 'earth');
+        const earth = bodiesRef.current.find(
+            body => body.name === 'earth'
+        );
+
         const earthDistance = earth
             ? dist(camera.position, earth.position)
             : Infinity;
+
         const nearEarth = earth
             ? earthDistance < earth.radius * (nearEarthRef.current ? 14 : 10)
             : false;
+
         nearEarthRef.current = nearEarth;
 
         const close = bodiesRef.current.some(b =>
@@ -190,16 +205,28 @@ export default function Scene({
             b.radius * (near.current ? 12 : 10)
         );
 
-        if (close && !near.current) setSpeed(1);
-        if (close && speed > 1000) setSpeed(1000);
+        if (close && !near.current && speed !== 0) {
+            setSpeed(1);
+            onTimeWarpChange?.(1);
+        }
+
+        if (close && speed > 1000) {
+            setSpeed(1000);
+            onTimeWarpChange?.(1000);
+        }
 
         near.current = close;
 
-        const currentSpeed = shipStarted
-            ? Math.min(speed, close ? 1000 : 100000)
-            : speed;
+        const currentSpeed = speed === 0
+            ? 0
+            : shipStarted
+                ? Math.min(speed, close ? 1000 : 100000)
+                : speed;
 
-        if (!paused) {
+        const simulationPaused =
+            paused || crashed || currentSpeed === 0;
+
+        if (!simulationPaused) {
             const dt = delta * currentSpeed;
 
             const steps = Math.min(
@@ -243,21 +270,36 @@ export default function Scene({
                 telemetry: telemetry(ship, bodiesRef.current),
                 speed: currentSpeed,
                 direction: 1,
-                paused,
+                paused: simulationPaused,
                 nearPlanet: close,
                 nearEarth,
+
                 setTimeWarp: s => {
                     const next = WARP.includes(s)
-                        ? (shipStarted
-                            ? Math.min(s, close ? 1000 : 100000)
-                            : s)
+                        ? (
+                            s === 0
+                                ? 0
+                                : shipStarted
+                                    ? Math.min(s, close ? 1000 : 100000)
+                                    : s
+                        )
                         : 1;
+
                     onTimeWarpChange?.(next);
                     setSpeed(next);
                 }
             });
         }
     });
+
+    const currentSpeed = speed === 0
+        ? 0
+        : shipStarted
+            ? Math.min(speed, near.current ? 1000 : 100000)
+            : speed;
+
+    const simulationPaused =
+        paused || crashed || currentSpeed === 0;
 
     return (
         <>
@@ -267,8 +309,8 @@ export default function Scene({
                     ship={ship}
                     bodies={bodies}
                     explore={explore}
-                    paused={paused || crashed}
-                    timeScale={speed}
+                    paused={simulationPaused}
+                    timeScale={currentSpeed}
                     onCrash={crash}
                 />
             )}
@@ -281,12 +323,15 @@ export default function Scene({
                     camera={camera}
                     nearAnyBody={nearAnyBody}
                     explore={explore}
+                    paused={simulationPaused}
+                    timeScale={currentSpeed}
                     onClick={() => onDirectSelected?.(p.name)}
                     seaLevel={seaLevel}
                 />
             ))}
 
             <ambientLight intensity={.025} />
+
             <pointLight
                 position={[0, 0, 0]}
                 intensity={10}

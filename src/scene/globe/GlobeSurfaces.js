@@ -54,7 +54,7 @@ export function PolarOceanTiles({ seaLevel, explore, texture }) {
     if (seaLevel <= 0) return null;
 
     const sample = textureSampler(texture);
-    const exaggeration = explore ? 0.015 : 0.08;
+    const exaggeration = explore ? 0.01 : 0.02;
     const radius =
       SEA_BASE_RADIUS + (seaLevel / EARTH_RADIUS) * exaggeration;
     const longitudes = 36;
@@ -167,7 +167,7 @@ export const TerrainTile = memo(function TerrainTile({
 
     const color = new THREE.Color();
 
-    const exaggeration = explore ? 0.015 : 0.08;
+    const exaggeration = explore ? 0.01 : 0.02;
 
     for (let y = 0; y <= height; y++) {
       const lat =

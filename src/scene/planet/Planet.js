@@ -1,3 +1,4 @@
+
 import { useThree, useFrame } from '@react-three/fiber';
 import { useRef, useState, useEffect } from 'react';
 import * as THREE from 'three';
@@ -7,6 +8,12 @@ import Dinamics from '../../services/dinamicsService';
 import SaturnRings from './SaturnRings';
 import Atmosphere from './Atmosphere';
 
+console.log("COMPONENTES:", {
+    Orbit,
+    GlobeEmbedded,
+    SaturnRings,
+    Atmosphere
+});
 const dinamics = new Dinamics();
 
 const localImageUrl = name =>
@@ -20,7 +27,9 @@ export default function Planet({
     explore = false,
     seaLevel = 0,
     nearAnyBody = false,
-    nearThisBody = false
+    nearThisBody = false,
+    paused = false,
+    timeScale = 1
 }) {
     const mesh = useRef();
 
@@ -75,9 +84,10 @@ export default function Planet({
     }, [planet.name]);
 
     // Movimiento, rotación y distancia de cámara
-    useFrame(() => {
-        if (mesh.current) {
-            mesh.current.rotation.y += planet.rotation;
+    useFrame((_, delta) => {
+        if (!paused && timeScale > 0 && mesh.current) {
+            mesh.current.rotation.y +=
+                planet.rotation * delta * 60 * timeScale;
         }
 
         const distance = camera.position.distanceTo(
@@ -123,6 +133,8 @@ export default function Planet({
                         baseTexture={texture}
                         textureUrl={localImageUrl(planet.name)}
                         explore={explore}
+                        paused={paused || timeScale === 0}
+                        timeScale={timeScale}
                     />
 
                     {planet.atmosphere && (
