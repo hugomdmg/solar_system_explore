@@ -54,7 +54,7 @@ export function PolarOceanTiles({ seaLevel, explore, texture }) {
     if (seaLevel <= 0) return null;
 
     const sample = textureSampler(texture);
-    const exaggeration = explore ? 0.01 : 0.006;
+    const exaggeration = explore ? 0.01 : 0.01;
     const radius =
       SEA_BASE_RADIUS + (seaLevel / EARTH_RADIUS) * exaggeration;
     const longitudes = 36;
@@ -126,6 +126,7 @@ export function PolarOceanTiles({ seaLevel, explore, texture }) {
         roughness={1}
         metalness={0}
         side={THREE.DoubleSide}
+        flatShading={false}
       />
     </mesh>
   );
@@ -167,13 +168,13 @@ export const TerrainTile = memo(function TerrainTile({
 
     const color = new THREE.Color();
 
-    const exaggeration = explore ? 0.01 : 0.006;
+    const exaggeration = explore ? 0.01 : 0.01;
 
     for (let y = 0; y <= height; y++) {
       const lat =
         bounds.max_lat -
         (y / height) *
-          (bounds.max_lat - bounds.min_lat);
+        (bounds.max_lat - bounds.min_lat);
 
       const phi = THREE.MathUtils.degToRad(90 - lat);
 
@@ -199,7 +200,7 @@ export const TerrainTile = memo(function TerrainTile({
         const lon =
           bounds.min_lon +
           (x / width) *
-            (bounds.max_lon - bounds.min_lon);
+          (bounds.max_lon - bounds.min_lon);
 
         const theta = THREE.MathUtils.degToRad(lon + 180);
 
@@ -232,10 +233,10 @@ export const TerrainTile = memo(function TerrainTile({
             colors[o + 1] = sampled[1];
             colors[o + 2] = sampled[2];
           } else if (h < 1500) {
-          color.copy(low).lerp(high, Math.max(0, h) / 1500);
-          colors[o] = color.r;
-          colors[o + 1] = color.g;
-          colors[o + 2] = color.b;
+            color.copy(low).lerp(high, Math.max(0, h) / 1500);
+            colors[o] = color.r;
+            colors[o + 1] = color.g;
+            colors[o + 2] = color.b;
           } else if (h < 3500) {
             color.copy(high).lerp(snow, (h - 1500) / 2000);
             colors[o] = color.r;
