@@ -238,7 +238,7 @@ function GlobeScene({
         />
 
         <meshStandardMaterial
-          color="#0b5878"
+          color="#213263"
           roughness={1}
           metalness={0}
           map={null}
