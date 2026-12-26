@@ -2,7 +2,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import { OrbitControls, Environment } from '@react-three/drei';
-import * as THREE from 'three';
 
 import ShipController from '../ship/ShipController';
 import PlanetView from '../planet/PlanetView';
@@ -11,9 +10,12 @@ import { createSystem, telemetry, dist, G, SCALE } from './system';
 
 const WARP = [0, 1, 5, 10, 50, 100, 1000, 10000, 100000, 1000000];
 
-const MIN_ALTITUDE_KM = 10;
+const MIN_ALTITUDE_KM = 100;
 const ZOOM_BRAKING_KM = 30;
+const ROTATION_BRAKING_KM = 500;
 const EARTH_SURFACE_FACTOR = 1.001;
+const STANDARD_ZOOM_FACTOR = 0.95;
+const MIN_ROTATE_SPEED = 0.0005;
 
 export default function Scene({
     onHUDUpdate,
@@ -121,11 +123,11 @@ export default function Scene({
         }
     }, [camera, system, selected, selectionMode]);
 
-    // Ajustar el zoom antes de que OrbitControls
-    // procese cada movimiento de la rueda.
+    // Zoom manual con límite físico de 100 km.
     useEffect(() => {
-        const handleWheel = () => {
+        const handleWheel = event => {
             if (!controls.current || explore || crashed) return;
+            if (event.deltaY === 0) return;
 
             const body = bodiesRef.current.find(
                 b => b.name === selected
@@ -133,11 +135,14 @@ export default function Scene({
 
             if (!body) return;
 
+            event.preventDefault();
+
             const surfaceFactor = body.name === 'earth'
                 ? EARTH_SURFACE_FACTOR
                 : 1;
 
-            const surfaceRadius = body.radius * surfaceFactor;
+            const surfaceRadius =
+                body.radius * surfaceFactor;
 
             const minimumAltitude =
                 MIN_ALTITUDE_KM * 1000 / SCALE;
@@ -147,18 +152,54 @@ export default function Scene({
 
             const target = controls.current.target;
 
-            const distance = camera.position.distanceTo(target);
+            target.set(
+                body.position.x,
+                body.position.y,
+                body.position.z
+            );
+
+            const offset = camera.position.clone().sub(target);
+            const distance = offset.length();
+
+            if (distance === 0) {
+                offset.set(0, 0, 1);
+            } else {
+                offset.normalize();
+            }
 
             const altitudeKm = Math.max(
                 0,
                 (distance - surfaceRadius) * SCALE / 1000
             );
 
-            controls.current.zoomSpeed = THREE.MathUtils.clamp(
-                1 - Math.exp(-altitudeKm / ZOOM_BRAKING_KM),
-                0,
-                1
+            const attenuation = 1 - Math.exp(
+                -altitudeKm / ZOOM_BRAKING_KM
             );
+
+            const zoomFactor = Math.pow(
+                STANDARD_ZOOM_FACTOR,
+                attenuation
+            );
+
+            let nextDistance;
+
+            if (event.deltaY > 0) {
+                nextDistance = distance * zoomFactor;
+            } else {
+                nextDistance = distance / zoomFactor;
+            }
+
+            nextDistance = Math.max(
+                minimumDistance,
+                nextDistance
+            );
+
+            camera.position
+                .copy(target)
+                .addScaledVector(offset, nextDistance);
+
+            camera.lookAt(target);
+            camera.updateMatrixWorld();
 
             controls.current.minDistance = minimumDistance;
         };
@@ -167,7 +208,7 @@ export default function Scene({
 
         element.addEventListener('wheel', handleWheel, {
             capture: true,
-            passive: true
+            passive: false
         });
 
         return () => {
@@ -320,17 +361,70 @@ export default function Scene({
             setBodies(next);
         }
 
-        // Mantener el target en el cuerpo seleccionado.
+        // Mantener el target y proteger la distancia a la superficie.
         if (!explore && controls.current) {
-            const targetBody = bodiesRef.current.find(
+            const selectedBody = bodiesRef.current.find(
                 b => b.name === selected
             );
 
-            if (targetBody) {
-                controls.current.target.set(
-                    targetBody.position.x,
-                    targetBody.position.y,
-                    targetBody.position.z
+            if (selectedBody) {
+                const target = controls.current.target;
+
+                target.set(
+                    selectedBody.position.x,
+                    selectedBody.position.y,
+                    selectedBody.position.z
+                );
+
+                const surfaceFactor = selectedBody.name === 'earth'
+                    ? EARTH_SURFACE_FACTOR
+                    : 1;
+
+                const surfaceRadius =
+                    selectedBody.radius * surfaceFactor;
+
+                const minimumDistance =
+                    surfaceRadius + MIN_ALTITUDE_KM * 1000 / SCALE;
+
+                controls.current.minDistance = minimumDistance;
+
+                controls.current.update();
+
+                const offset = camera.position.clone().sub(target);
+                const distance = offset.length();
+
+                if (distance < minimumDistance) {
+                    if (distance === 0) {
+                        offset.set(0, 0, 1);
+                    } else {
+                        offset.normalize();
+                    }
+
+                    camera.position
+                        .copy(target)
+                        .addScaledVector(offset, minimumDistance);
+
+                    camera.updateMatrixWorld();
+
+                    controls.current.update();
+                }
+
+                // Sensibilidad de giro según la altitud real.
+                const currentDistance =
+                    camera.position.distanceTo(target);
+
+                const altitudeKm = Math.max(
+                    0,
+                    (currentDistance - surfaceRadius) * SCALE / 1000
+                );
+
+                const rotationAttenuation = 1 - Math.exp(
+                    -altitudeKm / ROTATION_BRAKING_KM
+                );
+
+                controls.current.rotateSpeed = Math.max(
+                    MIN_ROTATE_SPEED,
+                    Math.pow(rotationAttenuation, 3)
                 );
             }
         }
@@ -424,9 +518,11 @@ export default function Scene({
             <OrbitControls
                 ref={controls}
                 enabled={!explore && !crashed}
+                enableZoom={false}
                 maxDistance={50}
                 minDistance={0.00001}
                 zoomSpeed={1}
+                rotateSpeed={1}
             />
         </>
     );
