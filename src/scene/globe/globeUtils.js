@@ -20,16 +20,20 @@ function parentKey(level, x, y) {
 
 // Selecciona la resolución según la distancia angular
 // entre el centro de la cámara y el centro de cada tesela.
+
 function getAdaptiveLOD(priority, maxLevel) {
+  // priority = 1: centro de la cámara.
+  // Cuanto menor sea el valor, más lejos de la cámara.
+
   let desiredLevel;
 
-  if (priority >= 0.985) {
+  if (priority >= 0.995) {
     desiredLevel = 6;
-  } else if (priority >= 0.94) {
+  } else if (priority >= 0.985) {
     desiredLevel = 5;
-  } else if (priority >= 0.85) {
+  } else if (priority >= 0.96) {
     desiredLevel = 4;
-  } else if (priority >= 0.70) {
+  } else if (priority >= 0.90) {
     desiredLevel = 3;
   } else {
     desiredLevel = 2;
@@ -37,6 +41,7 @@ function getAdaptiveLOD(priority, maxLevel) {
 
   return Math.min(desiredLevel, maxLevel);
 }
+
 
 export function getVisible(camera, globe, level) {
   const config = LOD[level];

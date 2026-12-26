@@ -83,7 +83,7 @@ export default function ShipController({
 
     // Configuración de cámara
     useEffect(() => {
-        camera.near = 1e-9;
+        camera.near = 1e-10;
         camera.far = 100;
         camera.updateProjectionMatrix();
     }, [camera]);
@@ -287,7 +287,7 @@ export default function ShipController({
             );
 
             // Distancia constante
-            const distance = baseOffset.length();
+            const distance = baseOffset.length()*0.1;
 
             // Eje vertical de la nave
             const up = new THREE.Vector3(

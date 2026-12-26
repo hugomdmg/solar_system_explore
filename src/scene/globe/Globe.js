@@ -217,7 +217,7 @@ function GlobeScene({
     [keys, loadedTiles]
   );
 
-  const exaggeration = explore ? 0.0002 : 0.002;
+  const exaggeration = explore ? 0.0001 : 0.002;
 
   const oceanRadius =
     BASE_RADIUS + (seaLevel / EARTH_RADIUS_KM) * exaggeration;

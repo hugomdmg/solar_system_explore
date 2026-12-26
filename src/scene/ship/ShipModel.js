@@ -2,7 +2,7 @@ import { useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 
-const SCALE = 1e-7;
+const SCALE = 1e-8;
 
 const engines = [
     [-.00043, 0, .00016],
